@@ -6,26 +6,28 @@
     <title>CO Site CCM — Course d'Orientation GPS Virtuel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-                    colors: {
-                        forest: {
-                            50: '#eef7f2',
-                            DEFAULT: '#1b4332',
-                            light: '#2d6a4f',
-                            dark: '#081c15'
-                        },
-                        iof: {
-                            DEFAULT: '#d90429',
-                            dark: '#c1121f',
-                            magenta: '#c9184a'
+        if (window.tailwind) {
+            window.tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                        colors: {
+                            forest: {
+                                50: '#eef7f2',
+                                DEFAULT: '#1b4332',
+                                light: '#2d6a4f',
+                                dark: '#081c15'
+                            },
+                            iof: {
+                                DEFAULT: '#d90429',
+                                dark: '#c1121f',
+                                magenta: '#c9184a'
+                            }
                         }
                     }
                 }
-            }
-        };
+            };
+        }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -327,7 +329,8 @@
                         <p id="beacons-count-label" class="text-xs text-slate-500">0 balise</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="loadDemoBeacons(true)" class="px-3.5 py-2 rounded-xl bg-forest-50 text-forest text-xs font-bold hover:bg-forest/10">Démo (50)</button>
+                        <button onclick="loadBeaconsFromSheets({ force: true })" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200">⬇️ Synchroniser Sheets</button>
+                        <button onclick="loadDemoBeacons(true)" class="px-3.5 py-2 rounded-xl bg-forest-50 text-forest text-xs font-bold hover:bg-forest/10">Démo (28 actives)</button>
                         <button onclick="syncBeaconsToSheets()" class="px-3.5 py-2 rounded-xl bg-forest text-white text-xs font-bold hover:bg-forest-light">⬆️ Sauver dans Sheets</button>
                         <button onclick="clearAllBeaconsConfirm()" class="px-3.5 py-2 rounded-xl bg-red-50 text-iof text-xs font-bold hover:bg-red-100">Tout effacer</button>
                     </div>
@@ -460,7 +463,7 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
                     <h2 class="text-lg font-extrabold text-forest">Paramètres GPS & Objectifs</h2>
                     <div class="p-3.5 rounded-xl bg-forest-50 border border-forest/20 text-xs text-forest leading-relaxed">
-                        Les objectifs de course (distance et allure) sont désormais définis <strong>exclusivement par le code de course</strong> dans l'onglet 2. Aucune valeur par défaut n'est appliquée aux élèves.
+                        Les objectifs de course (distance réelle à parcourir et allure) sont définis <strong>exclusivement par le code de course</strong> dans l'onglet 2. Aucune valeur par défaut n'est appliquée aux élèves.
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Rayon d'auto-validation GPS (mètres)</label>
@@ -472,11 +475,11 @@
                     <h2 class="text-lg font-extrabold text-forest">Sécurité Espace Professeur</h2>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Identifiant</label>
-                        <input id="auth-new-user" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input id="auth-new-user" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Mot de passe</label>
-                        <input id="auth-new-pass" type="password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+                        <input id="auth-new-pass" type="password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <button onclick="saveTeacherCredentials()" class="px-4 py-2.5 rounded-xl bg-forest text-white text-sm font-bold">💾 Mettre à jour</button>
                 </div>
@@ -489,6 +492,7 @@
                         <div>
                             <h2 class="text-lg font-extrabold text-forest">Résultats des parcours</h2>
                             <p id="results-stats-summary" class="text-xs text-slate-500">0 parcours</p>
+                            <p id="results-sync-status" class="text-[11px] text-slate-400 mt-0.5"></p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button onclick="loadResultsFromSheets(false)" class="px-3.5 py-2 rounded-xl bg-forest-50 text-forest text-xs font-bold hover:bg-forest/10">🔄 Actualiser depuis Sheets</button>
@@ -616,18 +620,52 @@
             centerLng: 4.3894
         };
 
+        // Balises supprimées manuellement par le professeur (exclues du jeu par défaut)
+        const EXCLUDED_DEMO_NUMBERS = new Set([
+            1, 2, 3, 4, 5, 6,
+            9, 10, 11, 12, 13,
+            22,
+            29, 30, 31, 32, 33,
+            39, 40, 41, 42, 43
+        ]);
+
         const STORAGE_KEYS = {
-            BEACONS: 'co_ccm_beacons_v3',
-            DELETED_BEACONS: 'co_ccm_deleted_beacons_v3',
-            SESSIONS: 'co_ccm_sessions_v3',
-            RESULTS: 'co_ccm_results_v3',
-            LIVE_PARTICIPANTS: 'co_ccm_live_v3',
-            CHAT: 'co_ccm_chat_v3',
-            REMOTE_CMDS: 'co_ccm_cmds_v3',
-            ACTIVE_RACE: 'co_ccm_active_race_v3',
-            SHEETS_URL: 'co_ccm_sheets_url_v3',
-            VALIDATION_RADIUS: 'co_ccm_val_radius_v3',
-            CREDS: 'co_ccm_creds_v3'
+            BEACONS: 'co_ccm_beacons_v4',
+            DELETED_BEACONS: 'co_ccm_deleted_beacons_v4',
+            SESSIONS: 'co_ccm_sessions_v4',
+            RESULTS: 'co_ccm_results_v4',
+            LIVE_PARTICIPANTS: 'co_ccm_live_v4',
+            CHAT: 'co_ccm_chat_v4',
+            REMOTE_CMDS: 'co_ccm_cmds_v4',
+            ACTIVE_RACE: 'co_ccm_active_race_v4',
+            SHEETS_URL: 'co_ccm_sheets_url_v4',
+            VALIDATION_RADIUS: 'co_ccm_val_radius_v4',
+            CREDS: 'co_ccm_creds_v4'
+        };
+
+        // Stockage sécurisé avec repli mémoire pour les prévisualisations en iframe sandboxée
+        const _memoryStorage = new Map();
+        const safeStorage = {
+            getItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (e) {
+                    return _memoryStorage.has(key) ? _memoryStorage.get(key) : null;
+                }
+            },
+            setItem(key, value) {
+                const str = String(value);
+                _memoryStorage.set(key, str);
+                try {
+                    window.localStorage.setItem(key, str);
+                } catch (e) {}
+            },
+            removeItem(key) {
+                _memoryStorage.delete(key);
+                try {
+                    window.localStorage.removeItem(key);
+                } catch (e) {}
+            }
         };
 
         const state = {
@@ -635,6 +673,7 @@
             teacherAuthenticated: false,
             teacherTab: 'beacons',
             beacons: [],
+            beaconsSyncedFromCloud: false,
             deletedBeaconIds: [],
             sessions: {},
             results: [],
@@ -648,14 +687,21 @@
             credentials: { user: 'edphccmorientation', pass: '1548' }
         };
 
-        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('co_ccm_sync_v3') : null;
+        let syncChannel = null;
+        try {
+            if ('BroadcastChannel' in window) {
+                syncChannel = new BroadcastChannel('co_ccm_sync_v4');
+            }
+        } catch (e) {
+            syncChannel = null;
+        }
+
         let audioCtx = null;
         let pendingConfirmCallback = null;
         let raceTimerInterval = null;
         let studentGeoWatchId = null;
         let studentLocalCmdTimer = null;
         let studentPollTimer = null;
-        let teacherPollTimer = null;
         let codeCheckDebounce = null;
 
         // Cartes Leaflet (Professeur & Élève)
@@ -684,8 +730,21 @@
         }
 
         function parseCoord(v) {
-            const n = Number(v);
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(String(v).replace(',', '.'));
             return Number.isFinite(n) ? n : null;
+        }
+
+        function parsePercentNumber(v) {
+            if (v === null || v === undefined || v === '') return 0;
+            const cleaned = String(v).replace('%', '').replace(',', '.').trim();
+            const n = Number(cleaned);
+            if (!Number.isFinite(n)) return 0;
+            // Si Google Sheets renvoie 0.85 pour 85%
+            if (n > 0 && n <= 1 && !String(v).includes('%') && String(cleaned).includes('.')) {
+                return Math.round(n * 100);
+            }
+            return Math.round(n);
         }
 
         function mapPercentToGps(xPct, yPct) {
@@ -764,7 +823,7 @@
             openModal('modal-confirm');
         }
 
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+        document.getElementById('confirm-ok-btn')?.addEventListener('click', () => {
             const cb = pendingConfirmCallback;
             pendingConfirmCallback = null;
             closeModal('modal-confirm');
@@ -783,6 +842,7 @@
                 ...mapPercentToGps(43.2, 73.5)
             }];
             for (let i = 1; i <= 50; i++) {
+                if (EXCLUDED_DEMO_NUMBERS.has(i)) continue;
                 const col = (i - 1) % 10;
                 const row = Math.floor((i - 1) / 10);
                 const x = Number((15 + col * 7.8 + ((row % 2) * 1.4)).toFixed(1));
@@ -805,26 +865,26 @@
 
         function loadDemoBeacons(notify = false) {
             state.deletedBeaconIds = [];
-            localStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify([]));
+            safeStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify([]));
             state.beacons = buildDemoBeacons();
             saveBeacons();
             renderBeaconsUI();
             renderLiveMap();
-            if (notify) showToast('50 balises virtuelles chargées.', 'success');
+            if (notify) showToast(`${state.beacons.length} balises chargées (sans les balises supprimées).`, 'success');
         }
 
         function saveBeacons() {
-            localStorage.setItem(STORAGE_KEYS.BEACONS, JSON.stringify(state.beacons));
+            safeStorage.setItem(STORAGE_KEYS.BEACONS, JSON.stringify(state.beacons));
             broadcastLocalSync('BEACONS_UPDATED', { beacons: state.beacons, deletedIds: state.deletedBeaconIds });
         }
 
-        function saveSessions() { localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions)); }
-        function saveResults() { localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(state.results)); }
-        function saveLiveParticipants() { localStorage.setItem(STORAGE_KEYS.LIVE_PARTICIPANTS, JSON.stringify(state.liveParticipants)); }
-        function saveChatMessages() { localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chatMessages)); }
+        function saveSessions() { safeStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions)); }
+        function saveResults() { safeStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(state.results)); }
+        function saveLiveParticipants() { safeStorage.setItem(STORAGE_KEYS.LIVE_PARTICIPANTS, JSON.stringify(state.liveParticipants)); }
+        function saveChatMessages() { safeStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chatMessages)); }
         function saveActiveRace() {
-            if (state.activeRace) localStorage.setItem(STORAGE_KEYS.ACTIVE_RACE, JSON.stringify(state.activeRace));
-            else localStorage.removeItem(STORAGE_KEYS.ACTIVE_RACE);
+            if (state.activeRace) safeStorage.setItem(STORAGE_KEYS.ACTIVE_RACE, JSON.stringify(state.activeRace));
+            else safeStorage.removeItem(STORAGE_KEYS.ACTIVE_RACE);
         }
 
         function broadcastLocalSync(type, payload) {
@@ -865,9 +925,9 @@
             const url = (document.getElementById('sheets-url-input').value || '').trim();
             if (!url) return showToast('URL vide.', 'error');
             state.sheetsUrl = url;
-            localStorage.setItem(STORAGE_KEYS.SHEETS_URL, url);
+            safeStorage.setItem(STORAGE_KEYS.SHEETS_URL, url);
             try {
-                const res = await fetch(`${url}?action=ping`);
+                const res = await fetch(`${url}?action=ping&t=${Date.now()}`);
                 const data = await res.json();
                 showToast(data?.ok ? `Connecté (${data.apiVersion || 'OK'})` : 'Réponse inattendue', data?.ok ? 'success' : 'error');
             } catch (e) {
@@ -877,7 +937,7 @@
 
         function saveSheetsUrl() {
             state.sheetsUrl = (document.getElementById('sheets-url-input').value || '').trim() || DEFAULT_SHEETS_URL;
-            localStorage.setItem(STORAGE_KEYS.SHEETS_URL, state.sheetsUrl);
+            safeStorage.setItem(STORAGE_KEYS.SHEETS_URL, state.sheetsUrl);
             showToast('URL enregistrée.', 'success');
         }
 
@@ -892,63 +952,88 @@
 
         async function loadBeaconsFromSheets(options = {}) {
             const url = (state.sheetsUrl || '').trim();
-            if (!url) return;
+            if (!url) return false;
             try {
                 const res = await fetch(`${url}?action=getBootstrap&t=${Date.now()}`);
                 const data = await res.json();
-                if (data && Array.isArray(data.beacons) && data.beacons.length) {
-                    const deleted = new Set((state.deletedBeaconIds || []).map(x => String(x).toUpperCase()));
-                    state.beacons = data.beacons
+                if (data && Array.isArray(data.beacons)) {
+                    // Remplacement intégral par la liste officielle du Sheet (ne jamais fusionner d'anciennes balises locales)
+                    const remoteBeacons = data.beacons
+                        .filter(b => b && (b.id || b.code || b.name))
                         .map(b => {
-                            const gps = mapPercentToGps(b.x ?? 50, b.y ?? 50);
+                            const x = parseCoord(b.x) ?? 50;
+                            const y = parseCoord(b.y) ?? 50;
+                            const gps = mapPercentToGps(x, y);
                             return {
-                                id: String(b.id || b.code),
+                                id: String(b.id || b.code || b.name),
                                 name: String(b.name || b.id || ''),
                                 type: b.type === 'start' ? 'start' : 'normal',
                                 code: String(b.code || b.id || ''),
                                 description: String(b.description || ''),
-                                x: Number(b.x ?? 50),
-                                y: Number(b.y ?? 50),
+                                x,
+                                y,
                                 lat: parseCoord(b.lat) ?? gps.lat,
                                 lng: parseCoord(b.lng) ?? gps.lng
                             };
-                        })
-                        .filter(b => b.type === 'start' || (!deleted.has(b.id.toUpperCase()) && !deleted.has(b.code.toUpperCase())));
-                    saveBeacons();
-                    renderBeaconsUI();
-                    renderLiveMap();
-                    purgeDeletedBeaconsFromActiveRace();
-                    if (!options.silent) showToast(`${state.beacons.length} balises chargées depuis Sheets.`, 'success');
+                        });
+
+                    if (remoteBeacons.length > 0 || options.force) {
+                        state.beacons = remoteBeacons;
+                        state.beaconsSyncedFromCloud = true;
+                        state.deletedBeaconIds = [];
+                        safeStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify([]));
+                        saveBeacons();
+                        renderBeaconsUI();
+                        renderLiveMap();
+                        purgeDeletedBeaconsFromActiveRace();
+                        if (!options.silent) showToast(`${state.beacons.length} balise(s) synchronisée(s) depuis Sheets.`, 'success');
+                    }
                 }
                 if (data && Array.isArray(data.sessions)) {
                     const nextSessions = {};
                     data.sessions.forEach(s => {
                         if (s && s.code && s.status !== 'ended') {
-                            nextSessions[String(s.code).toUpperCase()] = s;
+                            nextSessions[String(s.code).toUpperCase()] = {
+                                code: String(s.code).toUpperCase(),
+                                teacher: String(s.teacher || ''),
+                                targetDistance: Number(s.targetDistance) || 0,
+                                targetPaceMinKm: Number(s.targetPaceMinKm) || 0,
+                                orderMode: s.orderMode || 'random',
+                                status: 'active'
+                            };
                         }
                     });
                     state.sessions = nextSessions;
                     saveSessions();
                     refreshLiveFilterDropdown();
                 }
-            } catch (e) {}
+                return true;
+            } catch (e) {
+                return false;
+            }
         }
 
         async function syncBeaconsToSheets() {
             if (!state.sheetsUrl) return;
             const clean = getAuthoritativeBeacons();
             const data = await postToSheets({ action: 'saveBeacons', beacons: clean });
-            showToast(data?.ok ? `✅ ${clean.length} balises envoyées.` : 'Échec envoi balises.', data?.ok ? 'success' : 'error');
+            showToast(data?.ok ? `✅ ${clean.length} balises enregistrées dans Sheets.` : 'Échec envoi balises.', data?.ok ? 'success' : 'error');
         }
 
         function purgeDeletedBeaconsFromActiveRace() {
             const r = state.activeRace;
             if (!r || !Array.isArray(r.sequence)) return;
-            const validIds = new Set(getAuthoritativeBeacons().map(b => b.id));
+            const validBeacons = getAuthoritativeBeacons().filter(b => b.type !== 'start');
+            const validIds = new Set(validBeacons.map(b => b.id));
             const filtered = r.sequence.filter(id => validIds.has(id));
             if (filtered.length !== r.sequence.length) {
                 r.sequence = filtered;
-                if (r.currentIndex >= r.sequence.length) r.currentIndex = Math.max(0, r.sequence.length - 1);
+                if (!r.sequence.length && validBeacons.length) {
+                    r.sequence = buildRaceSequence(r.targetDistance, r.orderMode);
+                }
+                if (r.currentIndex >= r.sequence.length) {
+                    r.currentIndex = Math.max(0, r.sequence.length - 1);
+                }
                 saveActiveRace();
                 renderStudentRaceUI();
             }
@@ -1030,7 +1115,10 @@
         // ==================== ONGLET 1 : BALISES ====================
         function renderBeaconsUI() {
             const beacons = getAuthoritativeBeacons();
-            document.getElementById('beacons-count-label').textContent = `${beacons.length} balise(s) active(s)`;
+            const countEl = document.getElementById('beacons-count-label');
+            if (countEl) {
+                countEl.textContent = `${beacons.length} balise(s) active(s)${state.beaconsSyncedFromCloud ? ' • synchronisées Sheets' : ''}`;
+            }
 
             const svgG = document.getElementById('ccm-svg-beacons');
             if (svgG) {
@@ -1110,6 +1198,7 @@
             resetBeaconForm();
             renderBeaconsUI();
             renderLiveMap();
+            postToSheetsBackground({ action: 'saveBeacons', beacons: getAuthoritativeBeacons() });
             showToast('Balise enregistrée.', 'success');
         }
 
@@ -1120,7 +1209,7 @@
             deletedSet.add(String(target.id).toUpperCase());
             if (target.code) deletedSet.add(String(target.code).toUpperCase());
             state.deletedBeaconIds = Array.from(deletedSet);
-            localStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify(state.deletedBeaconIds));
+            safeStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify(state.deletedBeaconIds));
             state.beacons = state.beacons.filter(b => b.id !== id);
             saveBeacons();
             purgeDeletedBeaconsFromActiveRace();
@@ -1134,13 +1223,18 @@
             openConfirm('Tout effacer', 'Supprimer toutes les balises normales ?', () => {
                 const normals = state.beacons.filter(b => b.type !== 'start');
                 const deletedSet = new Set(state.deletedBeaconIds);
-                normals.forEach(b => { deletedSet.add(String(b.id).toUpperCase()); if (b.code) deletedSet.add(String(b.code).toUpperCase()); });
+                normals.forEach(b => {
+                    deletedSet.add(String(b.id).toUpperCase());
+                    if (b.code) deletedSet.add(String(b.code).toUpperCase());
+                });
                 state.deletedBeaconIds = Array.from(deletedSet);
-                localStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify(state.deletedBeaconIds));
+                safeStorage.setItem(STORAGE_KEYS.DELETED_BEACONS, JSON.stringify(state.deletedBeaconIds));
                 state.beacons = state.beacons.filter(b => b.type === 'start');
                 saveBeacons();
+                purgeDeletedBeaconsFromActiveRace();
                 renderBeaconsUI();
                 renderLiveMap();
+                postToSheetsBackground({ action: 'saveBeacons', beacons: getAuthoritativeBeacons() });
             });
         }
 
@@ -1262,12 +1356,12 @@
             const btn = document.getElementById('btn-sat-layer');
             if (liveIsSat) {
                 if (liveSatLayer) liveMap.removeLayer(liveSatLayer);
-                if (liveOsmLayer) liveMap.addTo(liveMap);
+                if (liveOsmLayer) liveOsmLayer.addTo(liveMap);
                 if (btn) btn.textContent = '🛰️ Satellite Esri';
                 liveIsSat = false;
             } else {
                 if (liveOsmLayer) liveMap.removeLayer(liveOsmLayer);
-                if (liveSatLayer) liveMap.addTo(liveMap);
+                if (liveSatLayer) liveSatLayer.addTo(liveMap);
                 if (btn) btn.textContent = '🗺️ Plan OSM';
                 liveIsSat = true;
             }
@@ -1478,6 +1572,17 @@
                     renderLiveStudentsList();
                     renderLiveMap();
                 }
+                if (data && Array.isArray(data.messages)) {
+                    const existing = new Set(state.chatMessages.map(m => m.id));
+                    data.messages.forEach(m => {
+                        if (m && m.id && !existing.has(m.id)) {
+                            state.chatMessages.push(m);
+                            existing.add(m.id);
+                        }
+                    });
+                    saveChatMessages();
+                    renderTeacherChat();
+                }
             } catch (e) {}
         }
 
@@ -1501,7 +1606,7 @@
 
             const setValid = (session) => {
                 preview.className = 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs sm:text-sm text-emerald-800 font-semibold';
-                preview.textContent = `✅ Course ${session.code} active — Distance : ${session.targetDistance} m • Allure cible : ${session.targetPaceMinKm} min/km (${session.orderMode === 'sequential' ? 'Séquentiel' : 'Aléatoire'})`;
+                preview.textContent = `✅ Course ${session.code} active — Distance GPS à parcourir : ${session.targetDistance} m • Allure cible : ${session.targetPaceMinKm} min/km (${session.orderMode === 'sequential' ? 'Séquentiel' : 'Aléatoire'})`;
                 const teacherInput = document.getElementById('stu-teacher');
                 if (teacherInput && !teacherInput.value.trim() && session.teacher) teacherInput.value = session.teacher;
                 btn.disabled = false;
@@ -1548,29 +1653,18 @@
             return session;
         }
 
-        function buildRaceSequence(targetDistance, orderMode) {
+        function buildRaceSequence(targetDistance, orderMode, excludeLastId = null) {
             const beacons = getAuthoritativeBeacons().filter(b => b.type !== 'start');
-            const startBeacon = getAuthoritativeBeacons().find(b => b.type === 'start') || beacons[0];
             if (!beacons.length) return [];
             const pool = orderMode === 'sequential'
                 ? [...beacons]
                 : [...beacons].sort(() => Math.random() - 0.5);
 
-            const seq = [];
-            let prev = startBeacon;
-            let idealSum = 0;
-            let guard = 0;
-            while (idealSum < targetDistance && guard < 80) {
-                const candidate = pool[guard % pool.length];
-                const d = (prev && candidate && parseCoord(prev.lat) !== null && parseCoord(candidate.lat) !== null)
-                    ? haversineMeters(prev.lat, prev.lng, candidate.lat, candidate.lng)
-                    : 150;
-                seq.push(candidate.id);
-                idealSum += d;
-                prev = candidate;
-                guard++;
+            if (excludeLastId && pool.length > 1 && pool[0].id === excludeLastId) {
+                pool.push(pool.shift());
             }
-            if (!seq.length) seq.push(pool[0].id);
+
+            const seq = pool.map(b => b.id);
             return seq;
         }
 
@@ -1585,9 +1679,10 @@
             const teacher = (document.getElementById('stu-teacher').value || session.teacher || '').trim();
             const raceCode = session.code;
 
-            await loadBeaconsFromSheets({ silent: true });
+            // Synchronisation stricte des balises depuis Google Sheets avant le départ
+            await loadBeaconsFromSheets({ silent: true, force: true });
             const sequence = buildRaceSequence(session.targetDistance, session.orderMode);
-            if (!sequence.length) return showToast('Aucune balise disponible.', 'error');
+            if (!sequence.length) return showToast('Aucune balise disponible dans le Sheet.', 'error');
 
             state.activeRace = {
                 studentId: `STU-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1605,10 +1700,11 @@
                 totalDistance: 0,
                 legDistance: 0,
                 totalIdealDistance: 0,
-                legIdealDistance: 0,
                 gpsTrack: [],
                 lastLat: null,
                 lastLng: null,
+                lastTrackLat: null,
+                lastTrackLng: null,
                 startTime: Date.now(),
                 elapsedSec: 0,
                 processedCmdIds: []
@@ -1652,12 +1748,12 @@
             const btn = document.getElementById('btn-student-sat-layer');
             if (studentIsSat) {
                 if (studentSatLayer) studentMap.removeLayer(studentSatLayer);
-                if (studentOsmLayer) studentMap.addTo(studentMap);
+                if (studentOsmLayer) studentOsmLayer.addTo(studentMap);
                 if (btn) btn.textContent = '🛰️ Satellite';
                 studentIsSat = false;
             } else {
                 if (studentOsmLayer) studentMap.removeLayer(studentOsmLayer);
-                if (studentSatLayer) studentMap.addTo(studentMap);
+                if (studentSatLayer) studentSatLayer.addTo(studentMap);
                 if (btn) btn.textContent = '🗺️ Plan OSM';
                 studentIsSat = true;
             }
@@ -1666,8 +1762,9 @@
         function getCurrentTargetBeacon() {
             const r = state.activeRace;
             if (!r || !Array.isArray(r.sequence) || !r.sequence.length) return null;
+            const validBeacons = getAuthoritativeBeacons();
             const id = r.sequence[r.currentIndex % r.sequence.length];
-            return getAuthoritativeBeacons().find(b => b.id === id) || null;
+            return validBeacons.find(b => b.id === id) || null;
         }
 
         function centerStudentMapOnTarget() {
@@ -1772,17 +1869,33 @@
                     const lng = pos.coords.longitude;
                     const acc = pos.coords.accuracy || 20;
 
-                    if (parseCoord(r.lastLat) !== null && parseCoord(r.lastLng) !== null && acc <= 50) {
-                        const seg = haversineMeters(r.lastLat, r.lastLng, lat, lng);
-                        if (seg >= 3 && seg <= 100) {
+                    const gpsBadge = document.getElementById('gps-status-badge');
+                    if (gpsBadge) {
+                        gpsBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> GPS ±${Math.round(acc)}m`;
+                    }
+
+                    // Point d'ancrage dédié pour cumuler la distance GPS réelle sans perdre les petits pas
+                    if (parseCoord(r.lastTrackLat) === null || parseCoord(r.lastTrackLng) === null) {
+                        if (acc <= 50) {
+                            r.lastTrackLat = lat;
+                            r.lastTrackLng = lng;
+                            r.gpsTrack = Array.isArray(r.gpsTrack) ? r.gpsTrack : [];
+                            r.gpsTrack.push([lat, lng]);
+                        }
+                    } else if (acc <= 50) {
+                        const seg = haversineMeters(r.lastTrackLat, r.lastTrackLng, lat, lng);
+                        if (seg >= 2.5 && seg <= 100) {
                             r.totalDistance = (r.totalDistance || 0) + seg;
                             r.legDistance = (r.legDistance || 0) + seg;
+                            r.lastTrackLat = lat;
+                            r.lastTrackLng = lng;
+                            r.gpsTrack = Array.isArray(r.gpsTrack) ? r.gpsTrack.slice(-500) : [];
+                            r.gpsTrack.push([lat, lng]);
                         }
                     }
+
                     r.lastLat = lat;
                     r.lastLng = lng;
-                    r.gpsTrack = Array.isArray(r.gpsTrack) ? r.gpsTrack.slice(-400) : [];
-                    r.gpsTrack.push([lat, lng]);
                     saveActiveRace();
                     renderStudentRaceUI();
                     broadcastStudentLivePosition('running');
@@ -1795,7 +1908,8 @@
                         }
                     }
 
-                    if (r.totalDistance >= r.targetDistance) {
+                    // Arrêt automatique dès que la distance GPS RÉELLE atteint l'objectif du professeur
+                    if (state.activeRace && state.activeRace.totalDistance >= state.activeRace.targetDistance) {
                         finishStudentRace(false, 'distance_reached');
                     }
                 }, () => {}, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
@@ -1804,7 +1918,7 @@
             studentLocalCmdTimer = setInterval(() => {
                 if (!state.activeRace) return;
                 try {
-                    const raw = localStorage.getItem(STORAGE_KEYS.REMOTE_CMDS);
+                    const raw = safeStorage.getItem(STORAGE_KEYS.REMOTE_CMDS);
                     const cmds = raw ? JSON.parse(raw) : [];
                     if (Array.isArray(cmds)) cmds.forEach(processIncomingRemoteCmd);
                 } catch (e) {}
@@ -1815,7 +1929,7 @@
                 broadcastStudentLivePosition('running');
                 pollCloudForStudent();
                 loadBeaconsFromSheets({ silent: true });
-            }, 2500);
+            }, 3000);
         }
 
         function stopStudentLiveTracking() {
@@ -1857,12 +1971,12 @@
         function pushLocalRemoteCommand(cmd) {
             if (!cmd || !cmd.id) return;
             try {
-                const raw = localStorage.getItem(STORAGE_KEYS.REMOTE_CMDS);
+                const raw = safeStorage.getItem(STORAGE_KEYS.REMOTE_CMDS);
                 const list = raw ? JSON.parse(raw) : [];
                 const arr = Array.isArray(list) ? list : [];
                 if (!arr.some(item => item && item.id === cmd.id)) {
                     arr.push(cmd);
-                    localStorage.setItem(STORAGE_KEYS.REMOTE_CMDS, JSON.stringify(arr.slice(-100)));
+                    safeStorage.setItem(STORAGE_KEYS.REMOTE_CMDS, JSON.stringify(arr.slice(-100)));
                 }
             } catch (e) {}
             broadcastLocalSync('REMOTE_CMD', cmd);
@@ -1965,9 +2079,10 @@
             r.legDistance = 0;
 
             r.currentIndex++;
-            if (r.currentIndex >= r.sequence.length) {
-                const extra = buildRaceSequence(r.targetDistance, r.orderMode);
-                r.sequence = r.sequence.concat(extra);
+            // Tant que la distance GPS réelle n'est pas atteinte, on prolonge automatiquement la séquence de balises
+            if (r.currentIndex >= r.sequence.length && r.totalDistance < r.targetDistance) {
+                const extra = buildRaceSequence(r.targetDistance, r.orderMode, target.id);
+                if (extra.length) r.sequence = r.sequence.concat(extra);
             }
 
             playSound('ok');
@@ -2083,6 +2198,7 @@
                 stoppedEarly,
                 reason,
                 splits: r.splits || [],
+                beaconsFound: (r.splits || []).map(s => `${s.name} (${formatDuration(s.elapsedSec || 0)})`),
                 synced: false
             };
 
@@ -2102,7 +2218,7 @@
             document.getElementById('student-race').classList.add('hidden');
             document.getElementById('student-finish').classList.remove('hidden');
 
-            document.getElementById('finish-status-pill').textContent = record.stoppedEarly ? 'Clôturée' : 'Objectif atteint';
+            document.getElementById('finish-status-pill').textContent = record.stoppedEarly ? 'Clôturée' : 'Distance atteinte';
             document.getElementById('finish-student-name').textContent = `${record.lastName} ${record.firstName}`;
             document.getElementById('finish-meta').textContent = `${record.stuClass} • Course ${record.raceCode} • ${record.dateTime}`;
 
@@ -2164,30 +2280,61 @@
 
         // ==================== ONGLET 4 : RÉSULTATS (ORDRE EXACT) ====================
         function normalizeResultRecord(raw, idx = 0) {
-            const splits = Array.isArray(raw.splits) ? raw.splits : [];
-            const beaconsFound = Array.isArray(raw.beaconsFound) && raw.beaconsFound.length
-                ? raw.beaconsFound
-                : splits.map(s => `${s.name || 'B'} (${formatDuration(s.elapsedSec || 0)})`);
+            if (Array.isArray(raw)) {
+                return {
+                    id: `SHEET-ARR-${idx}-${raw[0] || ''}-${raw[1] || ''}`,
+                    dateTime: String(raw[0] || ''),
+                    lastName: String(raw[1] || ''),
+                    firstName: String(raw[2] || ''),
+                    stuClass: String(raw[3] || ''),
+                    teacher: String(raw[4] || ''),
+                    raceCode: String(raw[5] || '').toUpperCase(),
+                    scoreTotal: parsePercentNumber(raw[6]),
+                    scorePace: parsePercentNumber(raw[7]),
+                    scoreEfficiency: parsePercentNumber(raw[8]),
+                    beaconsFound: raw.slice(9).filter(v => String(v || '').trim() !== '').map(String),
+                    synced: true
+                };
+            }
+            const obj = raw || {};
+            const splits = Array.isArray(obj.splits) ? obj.splits : [];
+            let beaconsFound = [];
+            if (Array.isArray(obj.beaconsFound) && obj.beaconsFound.length) {
+                beaconsFound = obj.beaconsFound.filter(v => String(v || '').trim() !== '').map(String);
+            } else if (splits.length) {
+                beaconsFound = splits.map(s => `${s.name || 'B'} (${formatDuration(s.elapsedSec || 0)})`);
+            } else {
+                Object.keys(obj)
+                    .filter(k => /^balise\s*\d+/i.test(k))
+                    .sort((a, b) => (parseInt(a.replace(/\D/g, ''), 10) || 0) - (parseInt(b.replace(/\D/g, ''), 10) || 0))
+                    .forEach(k => {
+                        if (String(obj[k] || '').trim() !== '') beaconsFound.push(String(obj[k]));
+                    });
+            }
+
             return {
-                id: String(raw.id || `SHEET-${idx}-${raw.dateTime || ''}-${raw.lastName || ''}`),
-                dateTime: String(raw.dateTime || raw.dateTimeFormatted || ''),
-                lastName: String(raw.lastName || ''),
-                firstName: String(raw.firstName || ''),
-                stuClass: String(raw.stuClass || ''),
-                teacher: String(raw.teacher || ''),
-                raceCode: String(raw.raceCode || '').toUpperCase(),
-                scoreTotal: Number(String(raw.scoreTotal ?? 0).replace('%', '')) || 0,
-                scorePace: Number(String(raw.scorePace ?? 0).replace('%', '')) || 0,
-                scoreEfficiency: Number(String(raw.scoreEfficiency ?? 0).replace('%', '')) || 0,
+                id: String(obj.id || `SHEET-${idx}-${obj.dateTime || obj['Date et heure'] || ''}-${obj.lastName || obj['Nom'] || ''}`),
+                dateTime: String(obj.dateTime || obj.dateTimeFormatted || obj['Date et heure'] || obj.date || ''),
+                lastName: String(obj.lastName || obj['Nom'] || ''),
+                firstName: String(obj.firstName || obj['Prénom'] || ''),
+                stuClass: String(obj.stuClass || obj['Classe'] || obj.classe || ''),
+                teacher: String(obj.teacher || obj['Professeur'] || obj.professeur || ''),
+                raceCode: String(obj.raceCode || obj['Code course'] || obj.codeCourse || '').toUpperCase(),
+                scoreTotal: parsePercentNumber(obj.scoreTotal ?? obj['Pourcentage total']),
+                scorePace: parsePercentNumber(obj.scorePace ?? obj['Pourcentage allure']),
+                scoreEfficiency: parsePercentNumber(obj.scoreEfficiency ?? obj['Pourcentage efficacité']),
                 beaconsFound,
-                synced: raw.synced !== undefined ? Boolean(raw.synced) : true
+                synced: obj.synced !== undefined ? Boolean(obj.synced) : true
             };
         }
 
         function mergeResultsFromSheets(remoteList) {
             const byKey = new Map();
             const keyOf = r => `${r.dateTime}|${r.lastName}|${r.firstName}|${r.raceCode}`.toLowerCase();
-            (state.results || []).forEach(r => byKey.set(keyOf(r), normalizeResultRecord(r)));
+            (state.results || []).forEach((r, idx) => {
+                const norm = normalizeResultRecord(r, idx);
+                byKey.set(keyOf(norm), norm);
+            });
             (remoteList || []).forEach((r, idx) => {
                 const norm = normalizeResultRecord(r, idx);
                 norm.synced = true;
@@ -2198,16 +2345,24 @@
         }
 
         async function loadResultsFromSheets(silent = false) {
+            const statusEl = document.getElementById('results-sync-status');
             if (!state.sheetsUrl) return;
+            if (statusEl) statusEl.textContent = '⏳ Chargement des résultats depuis Google Sheets...';
             try {
                 const res = await fetch(`${state.sheetsUrl}?action=getResults&t=${Date.now()}`);
                 const data = await res.json();
-                if (data && data.ok && Array.isArray(data.results)) {
-                    mergeResultsFromSheets(data.results);
+                const list = Array.isArray(data) ? data : (Array.isArray(data?.results) ? data.results : (Array.isArray(data?.rows) ? data.rows : null));
+                if (list) {
+                    mergeResultsFromSheets(list);
                     renderResultsTable();
-                    if (!silent) showToast(`${data.results.length} résultat(s) chargé(s) depuis Sheets.`, 'success');
+                    if (statusEl) statusEl.textContent = `✅ ${list.length} résultat(s) lu(s) sur Google Sheets (${formatDateTimeFr(new Date())}).`;
+                    if (!silent) showToast(`${list.length} résultat(s) chargé(s) depuis Sheets.`, 'success');
+                } else {
+                    if (statusEl) statusEl.textContent = '⚠️ Aucune liste retournée par Sheets (vérifiez le déploiement v6-virtual-gps dans l’onglet 5).';
+                    if (!silent) showToast('Le script Sheets ne renvoie pas encore getResults.', 'error');
                 }
             } catch (e) {
+                if (statusEl) statusEl.textContent = '❌ Impossible de contacter Google Sheets (affichage des résultats locaux).';
                 if (!silent) showToast('Erreur chargement résultats Sheets.', 'error');
             }
         }
@@ -2327,7 +2482,7 @@
         function saveValidationRadius() {
             const val = Math.max(5, Math.min(50, Number(document.getElementById('setting-validation-radius').value) || 15));
             state.validationRadius = val;
-            localStorage.setItem(STORAGE_KEYS.VALIDATION_RADIUS, String(val));
+            safeStorage.setItem(STORAGE_KEYS.VALIDATION_RADIUS, String(val));
             showToast(`Rayon GPS : ${val} m`, 'success');
         }
 
@@ -2336,7 +2491,7 @@
             const p = document.getElementById('auth-new-pass').value || '';
             if (!u || !p) return showToast('Identifiant et mot de passe requis.', 'error');
             state.credentials = { user: u, pass: p };
-            localStorage.setItem(STORAGE_KEYS.CREDS, JSON.stringify(state.credentials));
+            safeStorage.setItem(STORAGE_KEYS.CREDS, JSON.stringify(state.credentials));
             showToast('Identifiants mis à jour.', 'success');
         }
 
@@ -2361,6 +2516,31 @@ function getOrCreateSheet(name, headers) {
   return sh;
 }
 
+function getOrCreateParcoursSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("Classeur Google Sheets introuvable.");
+  const baseHeaders = [
+    "Date et heure","Nom","Prénom","Classe","Professeur",
+    "Code course","Pourcentage total","Pourcentage allure","Pourcentage efficacité"
+  ];
+  let sh = ss.getSheetByName("Parcours");
+  if (sh && sh.getLastRow() > 0) {
+    const a1 = String(sh.getRange(1, 1).getDisplayValue() || "").trim();
+    const i1 = String(sh.getRange(1, 9).getDisplayValue() || "").trim();
+    if (a1 !== "Date et heure" || i1 !== "Pourcentage efficacité") {
+      sh.setName("Parcours_ancien_" + Date.now());
+      sh = null;
+    }
+  }
+  if (!sh) {
+    sh = ss.insertSheet("Parcours");
+    sh.appendRow(baseHeaders);
+  } else if (sh.getLastRow() === 0) {
+    sh.appendRow(baseHeaders);
+  }
+  return sh;
+}
+
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
@@ -2378,6 +2558,7 @@ function doGet(e) {
     }
   }
   if (action === "ping") return jsonOut({ ok: true, apiVersion: API_VERSION });
+
   if (action === "getSession") {
     const code = String(p.raceCode || "").trim().toUpperCase();
     const sh = getOrCreateSheet("Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Statut","Date"]);
@@ -2399,6 +2580,7 @@ function doGet(e) {
     }
     return jsonOut({ ok: true, session: null });
   }
+
   if (action === "getBootstrap") {
     const bSh = getOrCreateSheet("Balises", ["ID","Nom","Type","Code","Description","X","Y","Lat","Lng"]);
     const bRows = bSh.getDataRange().getValues();
@@ -2412,8 +2594,49 @@ function doGet(e) {
     }));
     return jsonOut({ ok: true, beacons, sessions });
   }
+
+  if (action === "getLiveState") {
+    const cSh = getOrCreateSheet("Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Statut","Date"]);
+    const sessions = cSh.getDataRange().getValues().slice(1).filter(r => r[5] !== "ended").map(r => ({
+      code: r[0], teacher: r[1], targetDistance: Number(r[2]) || 0, targetPaceMinKm: Number(r[3]) || 0, orderMode: r[4] || "random", status: r[5] || "active"
+    }));
+    const lSh = getOrCreateSheet("Live_GPS", ["StudentID","Nom","Prenom","Classe","CodeCourse","Lat","Lng","CibleNom","CibleCode","Validees","Total","Distance","Statut","UpdatedAt"]);
+    const participants = lSh.getDataRange().getValues().slice(1).map(r => ({
+      studentId: r[0], lastName: r[1], firstName: r[2], stuClass: r[3], raceCode: r[4],
+      lat: r[5], lng: r[6], currentTargetName: r[7], currentTargetCode: r[8],
+      validatedCount: Number(r[9]) || 0, totalBeacons: Number(r[10]) || 0,
+      distance: Number(r[11]) || 0, status: r[12] || "running", updatedAt: Number(r[13]) || 0
+    }));
+    const mSh = getOrCreateSheet("Chat_Commandes", ["Kind","ID","RaceCode","StudentID","Sender","SenderName","Type","Text","TargetCode","Timestamp"]);
+    const messages = mSh.getDataRange().getValues().slice(1).filter(r => r[0] === "CHAT").map(r => ({
+      id: r[1], raceCode: r[2], studentId: r[3], sender: r[4], senderName: r[5], text: r[7], ts: Number(r[9]) || 0
+    }));
+    return jsonOut({ ok: true, sessions, participants, messages });
+  }
+
+  if (action === "getStudentUpdates") {
+    const sId = String(p.studentId || "");
+    const rCode = String(p.raceCode || "").toUpperCase();
+    const cSh = getOrCreateSheet("Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Statut","Date"]);
+    const cRows = cSh.getDataRange().getValues();
+    let sessionEnded = false;
+    for (let i = cRows.length - 1; i >= 1; i--) {
+      if (String(cRows[i][0]).toUpperCase() === rCode) {
+        sessionEnded = String(cRows[i][5]) === "ended";
+        break;
+      }
+    }
+    const mSh = getOrCreateSheet("Chat_Commandes", ["Kind","ID","RaceCode","StudentID","Sender","SenderName","Type","Text","TargetCode","Timestamp"]);
+    const rows = mSh.getDataRange().getValues().slice(1);
+    const messages = rows.filter(r => r[0] === "CHAT" && String(r[2]).toUpperCase() === rCode && (r[3] === sId || r[3] === "ALL"))
+      .map(r => ({ id: r[1], raceCode: r[2], studentId: r[3], sender: r[4], senderName: r[5], text: r[7], ts: Number(r[9]) || 0 }));
+    const commands = rows.filter(r => r[0] === "CMD" && (r[3] === sId || (r[3] === "ALL_IN_RACE" && String(r[2]).toUpperCase() === rCode)))
+      .map(r => ({ id: r[1], raceCode: r[2], studentId: r[3], type: r[6], targetCode: r[8], createdAt: Number(r[9]) || 0 }));
+    return jsonOut({ ok: true, sessionEnded, messages, commands });
+  }
+
   if (action === "getResults") {
-    const sh = getOrCreateSheet("Parcours", ["Date et heure","Nom","Prénom","Classe","Professeur","Code course","Pourcentage total","Pourcentage allure","Pourcentage efficacité"]);
+    const sh = getOrCreateParcoursSheet();
     const vals = sh.getDataRange().getDisplayValues();
     if (vals.length <= 1) return jsonOut({ ok: true, results: [] });
     const headers = vals[0];
@@ -2438,6 +2661,7 @@ function doGet(e) {
     });
     return jsonOut({ ok: true, results });
   }
+
   return jsonOut({ ok: true, apiVersion: API_VERSION });
 }
 
@@ -2470,27 +2694,64 @@ function handleWriteAction(body) {
     }
     if (action === "endSession") {
       const code = String(body.raceCode || "").toUpperCase();
-      const sh = getOrCreateSheet("Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Statut","Date"]);
-      const rows = sh.getDataRange().getValues();
-      for (let i = 1; i < rows.length; i++) {
-        if (String(rows[i][0]).toUpperCase() === code) sh.getRange(i + 1, 6).setValue("ended");
+      const cSh = getOrCreateSheet("Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Statut","Date"]);
+      const cRows = cSh.getDataRange().getValues();
+      for (let i = 1; i < cRows.length; i++) {
+        if (String(cRows[i][0]).toUpperCase() === code) cSh.getRange(i + 1, 6).setValue("ended");
       }
+      if (body.cmd) {
+        const mSh = getOrCreateSheet("Chat_Commandes", ["Kind","ID","RaceCode","StudentID","Sender","SenderName","Type","Text","TargetCode","Timestamp"]);
+        mSh.appendRow(["CMD", body.cmd.id, code, "ALL_IN_RACE", "teacher", "Professeur", "END_RACE", "", "", Date.now()]);
+      }
+      return { ok: true };
+    }
+    if (action === "updateLiveGps") {
+      const p = body.participant || {};
+      const sh = getOrCreateSheet("Live_GPS", ["StudentID","Nom","Prenom","Classe","CodeCourse","Lat","Lng","CibleNom","CibleCode","Validees","Total","Distance","Statut","UpdatedAt"]);
+      const rows = sh.getDataRange().getValues();
+      const rowData = [p.studentId, p.lastName, p.firstName, p.stuClass, p.raceCode, p.lat, p.lng, p.currentTargetName, p.currentTargetCode, p.validatedCount, p.totalBeacons, p.distance, p.status, Date.now()];
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(p.studentId)) {
+          sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);
+          return { ok: true };
+        }
+      }
+      sh.appendRow(rowData);
+      return { ok: true };
+    }
+    if (action === "clearLiveParticipants") {
+      const sh = getOrCreateSheet("Live_GPS", ["StudentID","Nom","Prenom","Classe","CodeCourse","Lat","Lng","CibleNom","CibleCode","Validees","Total","Distance","Statut","UpdatedAt"]);
+      if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+      return { ok: true };
+    }
+    if (action === "sendChat") {
+      const m = body.message || {};
+      const sh = getOrCreateSheet("Chat_Commandes", ["Kind","ID","RaceCode","StudentID","Sender","SenderName","Type","Text","TargetCode","Timestamp"]);
+      sh.appendRow(["CHAT", m.id, m.raceCode, m.studentId, m.sender, m.senderName, "", m.text, "", Date.now()]);
+      return { ok: true };
+    }
+    if (action === "sendRemoteCmd") {
+      const c = body.cmd || {};
+      const sh = getOrCreateSheet("Chat_Commandes", ["Kind","ID","RaceCode","StudentID","Sender","SenderName","Type","Text","TargetCode","Timestamp"]);
+      sh.appendRow(["CMD", c.id, c.raceCode, c.studentId, "teacher", "Professeur", c.type, "", c.targetCode || "", Date.now()]);
       return { ok: true };
     }
     if (action === "saveResult") {
       const r = body.result || {};
-      const baseHeaders = ["Date et heure","Nom","Prénom","Classe","Professeur","Code course","Pourcentage total","Pourcentage allure","Pourcentage efficacité"];
-      const sh = getOrCreateSheet("Parcours", baseHeaders);
+      const sh = getOrCreateParcoursSheet();
+      const baseCount = 9;
       const splits = Array.isArray(r.splits) ? r.splits : [];
-      const beaconCols = splits.map(s => s.name + " (" + (s.elapsedSec || 0) + "s)");
-      const neededCols = baseHeaders.length + beaconCols.length;
+      const beaconCols = (Array.isArray(r.beaconsFound) && r.beaconsFound.length)
+        ? r.beaconsFound
+        : splits.map(s => s.name + " (" + (s.elapsedSec || 0) + "s)");
+      const neededCols = baseCount + beaconCols.length;
       if (sh.getLastColumn() < neededCols) {
         for (let c = sh.getLastColumn() + 1; c <= neededCols; c++) {
-          sh.getRange(1, c).setValue("Balise " + (c - baseHeaders.length));
+          sh.getRange(1, c).setValue("Balise " + (c - baseCount));
         }
       }
       sh.appendRow([
-        r.dateTime || "",
+        "'" + (r.dateTime || ""),
         r.lastName || "",
         r.firstName || "",
         r.stuClass || "",
@@ -2512,32 +2773,32 @@ function handleWriteAction(body) {
 
         // ==================== INITIALISATION ====================
         window.addEventListener('DOMContentLoaded', () => {
-            state.sheetsUrl = localStorage.getItem(STORAGE_KEYS.SHEETS_URL) || DEFAULT_SHEETS_URL;
+            state.sheetsUrl = safeStorage.getItem(STORAGE_KEYS.SHEETS_URL) || DEFAULT_SHEETS_URL;
             document.getElementById('sheets-url-input').value = state.sheetsUrl;
             document.getElementById('apps-script-code').value = getAppsScriptTemplate();
 
-            const vr = Number(localStorage.getItem(STORAGE_KEYS.VALIDATION_RADIUS));
+            const vr = Number(safeStorage.getItem(STORAGE_KEYS.VALIDATION_RADIUS));
             if (vr >= 5 && vr <= 50) {
                 state.validationRadius = vr;
                 document.getElementById('setting-validation-radius').value = vr;
             }
 
             try {
-                const creds = JSON.parse(localStorage.getItem(STORAGE_KEYS.CREDS) || 'null');
+                const creds = JSON.parse(safeStorage.getItem(STORAGE_KEYS.CREDS) || 'null');
                 if (creds && creds.user && creds.pass) state.credentials = creds;
             } catch (e) {}
             document.getElementById('auth-new-user').value = state.credentials.user;
             document.getElementById('auth-new-pass').value = state.credentials.pass;
 
-            try { state.deletedBeaconIds = JSON.parse(localStorage.getItem(STORAGE_KEYS.DELETED_BEACONS) || '[]'); } catch (e) {}
-            try { state.beacons = JSON.parse(localStorage.getItem(STORAGE_KEYS.BEACONS) || '[]'); } catch (e) {}
+            try { state.deletedBeaconIds = JSON.parse(safeStorage.getItem(STORAGE_KEYS.DELETED_BEACONS) || '[]'); } catch (e) {}
+            try { state.beacons = JSON.parse(safeStorage.getItem(STORAGE_KEYS.BEACONS) || '[]'); } catch (e) {}
             if (!Array.isArray(state.beacons) || !state.beacons.length) state.beacons = buildDemoBeacons();
 
-            try { state.sessions = JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || '{}'); } catch (e) {}
-            try { state.results = JSON.parse(localStorage.getItem(STORAGE_KEYS.RESULTS) || '[]'); } catch (e) {}
-            try { state.liveParticipants = JSON.parse(localStorage.getItem(STORAGE_KEYS.LIVE_PARTICIPANTS) || '{}'); } catch (e) {}
-            try { state.chatMessages = JSON.parse(localStorage.getItem(STORAGE_KEYS.CHAT) || '[]'); } catch (e) {}
-            try { state.activeRace = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_RACE) || 'null'); } catch (e) {}
+            try { state.sessions = JSON.parse(safeStorage.getItem(STORAGE_KEYS.SESSIONS) || '{}'); } catch (e) {}
+            try { state.results = JSON.parse(safeStorage.getItem(STORAGE_KEYS.RESULTS) || '[]'); } catch (e) {}
+            try { state.liveParticipants = JSON.parse(safeStorage.getItem(STORAGE_KEYS.LIVE_PARTICIPANTS) || '{}'); } catch (e) {}
+            try { state.chatMessages = JSON.parse(safeStorage.getItem(STORAGE_KEYS.CHAT) || '[]'); } catch (e) {}
+            try { state.activeRace = JSON.parse(safeStorage.getItem(STORAGE_KEYS.ACTIVE_RACE) || 'null'); } catch (e) {}
 
             if (syncChannel) {
                 syncChannel.onmessage = ev => {
@@ -2587,7 +2848,7 @@ function handleWriteAction(body) {
                 verifyStudentRaceCode(false);
             }
 
-            loadBeaconsFromSheets({ silent: true });
+            loadBeaconsFromSheets({ silent: true, force: true });
             loadResultsFromSheets(true);
         });
     </script>
