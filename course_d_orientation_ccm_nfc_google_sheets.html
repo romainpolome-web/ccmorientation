@@ -546,7 +546,7 @@
                         <span class="text-2xl">⚠️</span>
                         <div>
                             <div class="font-extrabold text-amber-950 text-sm">Synchronisation Live GPS / Chat non active sur Google Sheets</div>
-                            <p id="live-script-warning-text" class="text-xs text-amber-900 mt-0.5">Copiez le script v7-virtual-gps dans l'onglet 5 et redéployez-le en tant qu'application Web ("Tout le monde").</p>
+                            <p id="live-script-warning-text" class="text-xs text-amber-900 mt-0.5">Copiez le script v8-virtual-gps dans l'onglet 5 et redéployez-le en tant qu'application Web ("Tout le monde").</p>
                         </div>
                     </div>
                     <button onclick="switchTeacherTab('sheets')" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm shrink-0">
@@ -771,6 +771,13 @@
                     </div>
                 </div>
 
+                <div id="results-sync-status" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold border flex flex-wrap items-center justify-between gap-2">
+                    <span id="results-sync-status-text"></span>
+                    <button id="results-sync-goto-sheets" onclick="switchTeacherTab('sheets')" class="hidden px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold">
+                        ☁️ Ouvrir l'onglet 5
+                    </button>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-gray-50 p-3 rounded-xl border border-gray-200">
                     <input type="text" id="filter-student" oninput="renderResultsTable()" placeholder="🔍 Filtrer Nom / Prénom..." class="px-3 py-2 rounded-lg border border-gray-300 text-xs bg-white">
                     <input type="text" id="filter-class" oninput="renderResultsTable()" placeholder="🏫 Filtrer par classe..." class="px-3 py-2 rounded-lg border border-gray-300 text-xs bg-white">
@@ -803,7 +810,7 @@
             <!-- ONGLET 5 : CONNEXION GOOGLE SHEETS -->
             <div id="teacher-tab-sheets" class="teacher-tab-panel hidden space-y-4">
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-5 space-y-4">
-                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script v7-virtual-gps)</h3>
+                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script v8-virtual-gps)</h3>
 
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="url" id="sheets-url-input" value="https://script.google.com/macros/s/AKfycbxmm452V0EcS_U-e8QqIxmw5lTHWnlEQfCn5oK328baPoAsuy8Nf54HF9VYChH9z7pw6A/exec" placeholder="https://script.google.com/macros/s/XXXX/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono focus:ring-2 focus:ring-forest outline-none">
@@ -832,7 +839,7 @@
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
                     <button onclick="toggleAppsScriptAccordion()" class="w-full px-5 py-4 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors text-left">
                         <div>
-                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script v7-virtual-gps (getSession, getResults, Parcours ordonné, Scores %)</div>
+                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script v8-virtual-gps (getSession, getResults, Parcours ordonné, Scores %)</div>
                             <div class="text-xs text-gray-500">Crée automatiquement les onglets "Balises", "Parcours", "Courses", "Live_GPS" et "Chat_Commandes".</div>
                         </div>
                         <span id="accordion-chevron" class="text-gray-500 font-bold text-lg">▼</span>
@@ -3219,8 +3226,10 @@
         }
 
         function formatResultDateTime(isoStr) {
-            const d = isoStr ? new Date(isoStr) : new Date();
-            if (Number.isNaN(d.getTime())) return String(isoStr || '');
+            if (!isoStr) return '—';
+            const ts = parseResultTimestamp(isoStr);
+            if (!ts) return String(isoStr);
+            const d = new Date(ts);
             return d.toLocaleString('fr-FR', {
                 day: '2-digit', month: '2-digit', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', second: '2-digit'
@@ -3354,12 +3363,12 @@
                 const res = await fetch(`${state.sheetsUrl}?action=ping&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
                 if (data && data.ok) {
-                    if (data.apiVersion === 'v7-virtual-gps') {
-                        updateCloudStatusIndicators(true, '🟢 Google Sheets v7-virtual-gps OK');
-                        showToast('✅ Connexion Google Sheets (v7-virtual-gps) réussie !', 'success');
+                    if (data.apiVersion === 'v8-virtual-gps') {
+                        updateCloudStatusIndicators(true, '🟢 Google Sheets v8-virtual-gps OK');
+                        showToast('✅ Connexion Google Sheets (v8-virtual-gps) réussie !', 'success');
                     } else {
-                        updateCloudStatusIndicators(false, `Version détectée (${data.apiVersion || 'inconnue'}) : redéployez v7-virtual-gps (onglet 5).`);
-                        showToast('⚠️ Redéployez le script v7-virtual-gps (onglet 5).', 'warning');
+                        updateCloudStatusIndicators(false, `Version détectée (${data.apiVersion || 'inconnue'}) : redéployez v8-virtual-gps (onglet 5).`);
+                        showToast('⚠️ Redéployez le script v8-virtual-gps (onglet 5).', 'warning');
                     }
                 }
             } catch (e) { showToast('Impossible de joindre le script Google Sheets.', 'error'); }
@@ -3394,8 +3403,23 @@
             return false;
         }
 
+        function parseResultTimestamp(val) {
+            if (!val) return 0;
+            if (typeof val === 'number' && Number.isFinite(val)) return val;
+            const s = String(val).trim();
+            const direct = Date.parse(s);
+            if (!Number.isNaN(direct)) return direct;
+            const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[\s,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+            if (m) {
+                const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+                if (!Number.isNaN(d.getTime())) return d.getTime();
+            }
+            return 0;
+        }
+
         function buildResultDedupKey(r) {
-            const dt = r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 19) : '';
+            const ts = parseResultTimestamp(r.createdAt);
+            const dt = ts ? new Date(ts).toISOString().slice(0, 19) : String(r.createdAt || '').trim();
             return [
                 dt,
                 String(r.lastName || '').trim().toLowerCase(),
@@ -3405,22 +3429,42 @@
             ].join('|');
         }
 
+        function setResultsSyncBanner(kind, message, showSheetsBtn = false) {
+            const box = document.getElementById('results-sync-status');
+            const txt = document.getElementById('results-sync-status-text');
+            const btn = document.getElementById('results-sync-goto-sheets');
+            if (!box || !txt) return;
+            const styles = {
+                info: 'bg-blue-50 border-blue-200 text-blue-900',
+                success: 'bg-emerald-50 border-emerald-200 text-forest',
+                warning: 'bg-amber-50 border-amber-300 text-amber-950',
+                error: 'bg-red-50 border-red-200 text-red-800'
+            };
+            box.className = `rounded-xl px-3.5 py-2.5 text-xs font-bold border flex flex-wrap items-center justify-between gap-2 ${styles[kind] || styles.info}`;
+            txt.textContent = message;
+            if (btn) btn.classList.toggle('hidden', !showSheetsBtn);
+        }
+
         async function loadResultsFromSheets(manual = false) {
             if (!state.sheetsUrl) {
+                setResultsSyncBanner('warning', 'Configurez d\'abord l\'URL Google Sheets dans l\'onglet 5.', true);
                 if (manual) showToast('Configurez d\'abord l\'URL Google Sheets (onglet 5).', 'warning');
                 return false;
             }
+            setResultsSyncBanner('info', '⏳ Chargement des résultats depuis Google Sheets...', false);
             try {
                 const res = await fetch(`${state.sheetsUrl}?action=getResults&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
                 if (!data?.ok || !Array.isArray(data.results)) {
-                    if (manual) showToast('Action getResults indisponible : redéployez le script v7-virtual-gps (onglet 5).', 'warning');
+                    const ver = data?.apiVersion || 'inconnue';
+                    setResultsSyncBanner('warning', `⚠️ Action getResults indisponible (script détecté : ${ver}). Copiez le script v8-virtual-gps dans l'onglet 5 puis redéployez une nouvelle version.`, true);
+                    if (manual) showToast('Action getResults indisponible : redéployez le script v8-virtual-gps (onglet 5).', 'warning');
                     return false;
                 }
                 const byKey = new Map();
                 const sheetRows = data.results.map((r, idx) => ({
                     id: r.id || `gs-${idx}-${Date.now()}`,
-                    createdAt: r.createdAt || new Date().toISOString(),
+                    createdAt: r.createdAt || '',
                     lastName: String(r.lastName || ''),
                     firstName: String(r.firstName || ''),
                     stuClass: String(r.stuClass || ''),
@@ -3438,14 +3482,22 @@
                     if (!byKey.has(key)) byKey.set(key, localItem);
                 });
                 state.results = Array.from(byKey.values()).sort((a, b) => {
-                    const ta = Date.parse(a.createdAt || '') || 0;
-                    const tb = Date.parse(b.createdAt || '') || 0;
-                    return tb - ta;
+                    return parseResultTimestamp(b.createdAt) - parseResultTimestamp(a.createdAt);
                 });
                 saveResults();
+                const sheetsInfo = Array.isArray(data.sheetsRead) && data.sheetsRead.length
+                    ? ` (onglet(s) : ${data.sheetsRead.join(', ')})`
+                    : '';
+                if (sheetRows.length > 0) {
+                    setResultsSyncBanner('success', `✅ ${sheetRows.length} résultat(s) chargé(s) depuis Google Sheets${sheetsInfo}.`, false);
+                } else {
+                    setResultsSyncBanner('warning', `ℹ️ Connexion OK mais 0 résultat trouvé dans Google Sheets${sheetsInfo}. Vérifiez le nom de l'onglet contenant vos résultats.`, false);
+                }
                 if (manual) showToast(`✅ ${sheetRows.length} résultat(s) chargé(s) depuis Google Sheets.`, 'success');
                 return true;
             } catch (e) {
+                console.error('Erreur loadResultsFromSheets:', e);
+                setResultsSyncBanner('error', '❌ Impossible de charger les résultats depuis Google Sheets (erreur réseau ou script non redéployé).', true);
                 if (manual) showToast('Impossible de charger les résultats depuis Google Sheets.', 'error');
                 return false;
             }
@@ -3474,7 +3526,7 @@
                 const code = (document.getElementById('live-filter-code')?.value || '').trim().toUpperCase();
                 const res = await fetch(`${state.sheetsUrl}?action=getLiveState&raceCode=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
-                if (!data?.ok) { updateCloudStatusIndicators(false, 'Redéployez le script v7-virtual-gps (onglet 5).'); return; }
+                if (!data?.ok) { updateCloudStatusIndicators(false, 'Redéployez le script v8-virtual-gps (onglet 5).'); return; }
 
                 updateCloudStatusIndicators(true, '🟢 Cloud Live connecté (' + new Date().toLocaleTimeString('fr-FR') + ')');
 
@@ -3582,18 +3634,28 @@
 
         function copyAppsScriptCode() {
             const ta = document.getElementById('apps-script-code');
-            if (copyTextFallback(ta.value)) showToast('Code Google Apps Script v7-virtual-gps copié !', 'success');
+            if (copyTextFallback(ta.value)) showToast('Code Google Apps Script v8-virtual-gps copié !', 'success');
         }
 
         function getAppsScriptTemplate() {
             return [
                 '// ==============================================================',
-                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v7-virtual-gps)',
+                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v8-virtual-gps)',
                 '// ==============================================================',
-                'var API_VERSION = "v7-virtual-gps";',
+                'var API_VERSION = "v8-virtual-gps";',
                 '',
+                'function normText(s) {',
+                '  return String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");',
+                '}',
                 'function getOrCreateSheet(ss, name, headers) {',
                 '  var sh = ss.getSheetByName(name);',
+                '  if (!sh) {',
+                '    var target = normText(name);',
+                '    var all = ss.getSheets();',
+                '    for (var i = 0; i < all.length; i++) {',
+                '      if (normText(all[i].getName()) === target) { sh = all[i]; break; }',
+                '    }',
+                '  }',
                 '  if (!sh) { sh = ss.insertSheet(name); if (headers && headers.length) sh.appendRow(headers); }',
                 '  return sh;',
                 '}',
@@ -3622,20 +3684,65 @@
                 '  var list = []; for (var k in byCode) list.push(byCode[k]); return list;',
                 '}',
                 '',
+                'function toPct(v) {',
+                '  if (v === "" || v == null) return 0;',
+                '  var n = Number(String(v).replace("%", "").replace(",", ".").trim());',
+                '  return isNaN(n) ? 0 : Math.round(n);',
+                '}',
                 'function readResults(ss) {',
                 '  var base = ["Date et heure","Nom","Prénom","Classe","Professeur","Code course","Pourcentage total","Pourcentage allure","Pourcentage efficacité"];',
-                '  var sh = getOrCreateSheet(ss, "Parcours", base);',
-                '  var vals = sh.getDataRange().getValues(), out = [];',
-                '  for (var i = 1; i < vals.length; i++) {',
-                '    var row = vals[i];',
-                '    if (!row[1] && !row[2] && !row[5]) continue;',
-                '    var dtVal = row[0];',
-                '    var iso = (dtVal instanceof Date) ? dtVal.toISOString() : String(dtVal || "");',
-                '    var found = [];',
-                '    for (var c = 9; c < row.length; c++) { if (row[c] !== "" && row[c] != null) found.push(String(row[c])); }',
-                '    out.push({ id: "gs-" + i, createdAt: iso, lastName: String(row[1]||""), firstName: String(row[2]||""), stuClass: String(row[3]||""), teacher: String(row[4]||""), raceCode: String(row[5]||"").toUpperCase(), scorePct: Number(row[6])||0, paceScorePct: Number(row[7])||0, efficiencyPct: Number(row[8])||0, beaconsFound: found, synced: true });',
+                '  var allSheets = ss.getSheets();',
+                '  var targetSheets = [];',
+                '  for (var s = 0; s < allSheets.length; s++) {',
+                '    var nName = normText(allSheets[s].getName());',
+                '    if (nName.indexOf("parcours") !== -1 || nName.indexOf("resultat") !== -1) {',
+                '      targetSheets.push(allSheets[s]);',
+                '    }',
                 '  }',
-                '  return out;',
+                '  if (!targetSheets.length) targetSheets.push(getOrCreateSheet(ss, "Parcours", base));',
+                '  var out = [], sheetsRead = [];',
+                '  for (var t = 0; t < targetSheets.length; t++) {',
+                '    var sh = targetSheets[t];',
+                '    sheetsRead.push(sh.getName());',
+                '    var vals = sh.getDataRange().getValues();',
+                '    if (vals.length < 2) continue;',
+                '    var hdr = vals[0].map(normText);',
+                '    var findCol = function(patterns, fallback) {',
+                '      for (var c = 0; c < hdr.length; c++) {',
+                '        for (var p = 0; p < patterns.length; p++) {',
+                '          if (hdr[c].indexOf(patterns[p]) !== -1) return c;',
+                '        }',
+                '      }',
+                '      return fallback;',
+                '    };',
+                '    var iDate = findCol(["date"], 0);',
+                '    var iNom = findCol(["nom"], 1);',
+                '    var iPrenom = findCol(["prenom"], 2);',
+                '    var iClasse = findCol(["classe"], 3);',
+                '    var iProf = findCol(["prof"], 4);',
+                '    var iCode = findCol(["code"], 5);',
+                '    var iTot = findCol(["pourcentage total", "score"], 6);',
+                '    var iAllure = findCol(["allure"], 7);',
+                '    var iEff = findCol(["efficacite"], 8);',
+                '    var used = [iDate, iNom, iPrenom, iClasse, iProf, iCode, iTot, iAllure, iEff];',
+                '    var startBeaconsCol = 9;',
+                '    for (var i = 1; i < vals.length; i++) {',
+                '      var row = vals[i];',
+                '      var lastN = String(row[iNom] || "").trim();',
+                '      var firstN = String(row[iPrenom] || "").trim();',
+                '      var codeR = String(row[iCode] || "").trim().toUpperCase();',
+                '      if (!lastN && !firstN && !codeR) continue;',
+                '      var dtVal = row[iDate];',
+                '      var iso = (dtVal instanceof Date) ? dtVal.toISOString() : String(dtVal || "");',
+                '      var found = [];',
+                '      for (var c = startBeaconsCol; c < row.length; c++) {',
+                '        if (used.indexOf(c) !== -1) continue;',
+                '        if (row[c] !== "" && row[c] != null) found.push(String(row[c]));',
+                '      }',
+                '      out.push({ id: "gs-" + t + "-" + i, createdAt: iso, lastName: lastN, firstName: firstN, stuClass: String(row[iClasse] || ""), teacher: String(row[iProf] || ""), raceCode: codeR, scorePct: toPct(row[iTot]), paceScorePct: toPct(row[iAllure]), efficiencyPct: toPct(row[iEff]), beaconsFound: found, synced: true });',
+                '    }',
+                '  }',
+                '  return { results: out, sheetsRead: sheetsRead };',
                 '}',
                 '',
                 'function handleWriteAction(ss, data) {',
@@ -3712,7 +3819,7 @@
                 '  var a = p.action || "ping";',
                 '  if (a === "ping") return jsonOut({ ok: true });',
                 '  if (a === "getBeacons") return jsonOut({ ok: true, beacons: readBeacons(ss) });',
-                '  if (a === "getResults") return jsonOut({ ok: true, results: readResults(ss) });',
+                '  if (a === "getResults") { var rr = readResults(ss); return jsonOut({ ok: true, results: rr.results, sheetsRead: rr.sheetsRead }); }',
                 '  if (a === "getBootstrap") return jsonOut({ ok: true, beacons: readBeacons(ss), sessions: readSessions(ss) });',
                 '  if (a === "getSession") {',
                 '    var rc = String(p.raceCode || "").trim().toUpperCase();',
