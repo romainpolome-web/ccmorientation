@@ -210,10 +210,11 @@
 
                     <div id="race-preview-info" class="bg-forest-50 border border-emerald-200 rounded-xl p-3.5 text-sm text-forest flex flex-wrap items-center justify-between gap-2">
                         <span class="font-semibold">Objectif du parcours :</span>
-                        <span id="race-preview-count" class="font-extrabold bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">Objectif : 1000 m • Allure cible : 6'30"/km</span>
+                        <span id="race-preview-count" class="font-extrabold bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">Saisissez un code créé par votre professeur</span>
                     </div>
+                    <p id="race-code-status-msg" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
 
-                    <button type="submit" id="btn-student-start" class="w-full py-4 rounded-xl bg-iof hover:bg-iof-dark active:scale-[0.99] text-white font-extrabold text-lg shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2">
+                    <button type="submit" id="btn-student-start" disabled class="w-full py-4 rounded-xl bg-gray-300 text-gray-500 cursor-not-allowed font-extrabold text-lg transition-all flex items-center justify-center gap-2">
                         <span>🚀 Démarrer la course</span>
                     </button>
                 </form>
@@ -777,16 +778,17 @@
                 <div class="overflow-x-auto rounded-xl border border-gray-200">
                     <table class="w-full text-xs sm:text-sm text-left">
                         <thead class="bg-gray-50 text-gray-600 font-bold text-xs uppercase border-b border-gray-200">
-                            <tr>
+                            <tr id="teacher-results-thead-row">
+                                <th class="px-3 py-2.5">Date et heure</th>
                                 <th class="px-3 py-2.5">Nom</th>
                                 <th class="px-3 py-2.5">Prénom</th>
                                 <th class="px-3 py-2.5">Classe</th>
-                                <th class="px-3 py-2.5">Code</th>
-                                <th class="px-3 py-2.5 text-right">Temps</th>
-                                <th class="px-3 py-2.5 text-right">Dist. GPS</th>
-                                <th class="px-3 py-2.5 text-right">Allure</th>
-                                <th class="px-3 py-2.5 text-right">Efficacité (%)</th>
-                                <th class="px-3 py-2.5 text-right">Score (%)</th>
+                                <th class="px-3 py-2.5">Professeur</th>
+                                <th class="px-3 py-2.5">Code course</th>
+                                <th class="px-3 py-2.5 text-right">Pourcentage total</th>
+                                <th class="px-3 py-2.5 text-right">Pourcentage allure</th>
+                                <th class="px-3 py-2.5 text-right">Pourcentage efficacité</th>
+                                <th class="px-3 py-2.5">Balises</th>
                                 <th class="px-3 py-2.5 text-center">Sheets</th>
                             </tr>
                         </thead>
@@ -798,8 +800,7 @@
             <!-- ONGLET 5 : CONNEXION GOOGLE SHEETS -->
             <div id="teacher-tab-sheets" class="teacher-tab-panel hidden space-y-4">
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-5 space-y-4">
-                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script v5-virtual-gps)</h3>
-                    <p class="text-xs text-gray-600">Collez l'URL de déploiement de votre application Web Google Apps Script pour synchroniser les balises, le suivi GPS, le chat, les fins de course et les scores.</p>
+                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script v6-virtual-gps)</h3>
 
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="url" id="sheets-url-input" value="https://script.google.com/macros/s/AKfycbxmm452V0EcS_U-e8QqIxmw5lTHWnlEQfCn5oK328baPoAsuy8Nf54HF9VYChH9z7pw6A/exec" placeholder="https://script.google.com/macros/s/XXXX/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono focus:ring-2 focus:ring-forest outline-none">
@@ -824,11 +825,11 @@
                     </div>
                 </div>
 
-                <!-- Accordéon Code Google Apps Script v5 -->
+                <!-- Accordéon Code Google Apps Script v6 -->
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
                     <button onclick="toggleAppsScriptAccordion()" class="w-full px-5 py-4 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors text-left">
                         <div>
-                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script v5-virtual-gps (endRaceSession, clearLiveParticipants, ALL_IN_RACE, Scores %)</div>
+                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script v6-virtual-gps (getSession, Parcours ordonné, Scores %)</div>
                             <div class="text-xs text-gray-500">Crée automatiquement les onglets "Balises", "Parcours", "Courses", "Live_GPS" et "Chat_Commandes".</div>
                         </div>
                         <span id="accordion-chevron" class="text-gray-500 font-bold text-lg">▼</span>
@@ -1044,9 +1045,8 @@
         let studentPollTimer = null;
         let studentLocalCmdTimer = null;
         let studentGeoWatchId = null;
-
-        let audioCtx = null;
-        let pendingConfirmCallback = null;
+        let studentSessionCheckTimer = null;
+        let verifiedStudentSession = null;
 
         /* ============================================================
            2. UTILITAIRES
@@ -1814,25 +1814,137 @@
         /* ============================================================
            7. PARCOURS ÉLÈVE, AUTO-VALIDATION GPS & SCORE %
            ============================================================ */
-        function onStudentRaceCodeInput() { updateRacePreviewInfo(); }
-
-        function getSessionOrDefaultObjectives(raceCode) {
-            const code = String(raceCode || '').trim().toUpperCase();
-            const sess = code ? state.sessions[code] : null;
+        function normalizeSessionObj(raw) {
+            if (!raw) return null;
+            const code = String(raw.code || raw.raceCode || '').trim().toUpperCase();
+            if (!code) return null;
+            const targetDistance = Number(raw.targetDistance ?? raw.distanceCible ?? raw.target_distance);
+            const targetPace = Number(raw.targetPace ?? raw.targetPaceMinKm ?? raw.allureCible ?? raw.target_pace);
+            if (!Number.isFinite(targetDistance) || targetDistance <= 0) return null;
+            if (!Number.isFinite(targetPace) || targetPace <= 0) return null;
             return {
-                targetDistance: sess && Number(sess.targetDistance) > 0 ? Number(sess.targetDistance) : (Number(state.config.targetDistance) || 1000),
-                targetPace: sess && Number(sess.targetPace) > 0 ? Number(sess.targetPace) : (Number(state.config.targetPace) || 6.5),
-                orderMode: sess ? (sess.orderMode || 'random') : (state.config.orderMode || 'random'),
-                validationRadius: Math.max(5, Number(state.config.validationRadius) || 15)
+                code,
+                teacher: String(raw.teacher || raw.professeur || '').trim(),
+                targetDistance,
+                targetPace,
+                orderMode: (raw.orderMode === 'sequential' || raw.ordre === 'sequential') ? 'sequential' : 'random',
+                createdAt: Number(raw.createdAt) || Date.now()
             };
+        }
+
+        function setStudentStartButtonState(enabled, message = '', isError = false) {
+            const btn = document.getElementById('btn-student-start');
+            const msgEl = document.getElementById('race-code-status-msg');
+            if (btn) {
+                btn.disabled = !enabled;
+                btn.className = enabled
+                    ? 'w-full py-4 rounded-xl bg-iof hover:bg-iof-dark active:scale-[0.99] text-white font-extrabold text-lg shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2'
+                    : 'w-full py-4 rounded-xl bg-gray-300 text-gray-500 cursor-not-allowed font-extrabold text-lg transition-all flex items-center justify-center gap-2';
+            }
+            if (msgEl) {
+                if (message) {
+                    msgEl.textContent = message;
+                    msgEl.className = isError
+                        ? 'text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2'
+                        : 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+                    msgEl.classList.remove('hidden');
+                } else {
+                    msgEl.classList.add('hidden');
+                }
+            }
+        }
+
+        async function fetchSessionFromSheets(raceCode) {
+            const code = String(raceCode || '').trim().toUpperCase();
+            if (!code || !state.sheetsUrl) return null;
+            try {
+                const res = await fetch(`${state.sheetsUrl}?action=getSession&raceCode=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
+                const data = await res.json();
+                if (data && data.ok && data.found && data.session) {
+                    return normalizeSessionObj(data.session);
+                }
+                if (data && data.ok && Array.isArray(data.sessions)) {
+                    const match = data.sessions.find(s => String(s.code || '').trim().toUpperCase() === code);
+                    return normalizeSessionObj(match);
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function onStudentRaceCodeInput() {
+            const input = document.getElementById('stu-race-code');
+            const code = String(input?.value || '').trim().toUpperCase();
+            verifiedStudentSession = null;
+
+            if (!code) {
+                updateRacePreviewInfo();
+                setStudentStartButtonState(false, '', false);
+                return;
+            }
+
+            // Vérification locale immédiate
+            const localSess = normalizeSessionObj(state.sessions[code]);
+            if (localSess && !state.endedSessions[code]) {
+                verifiedStudentSession = localSess;
+                updateRacePreviewInfo();
+                setStudentStartButtonState(true, `Course "${code}" trouvée (locale).`, false);
+            } else {
+                updateRacePreviewInfo();
+                setStudentStartButtonState(false, 'Vérification du code course en cours...', false);
+            }
+
+            // Vérification cloud différée (debounce 350 ms)
+            if (studentSessionCheckTimer) clearTimeout(studentSessionCheckTimer);
+            studentSessionCheckTimer = setTimeout(async () => {
+                const currentCode = String(document.getElementById('stu-race-code')?.value || '').trim().toUpperCase();
+                if (currentCode !== code) return;
+
+                if (state.sheetsUrl) {
+                    const cloudSess = await fetchSessionFromSheets(code);
+                    if (String(document.getElementById('stu-race-code')?.value || '').trim().toUpperCase() !== code) return;
+                    if (cloudSess) {
+                        delete state.endedSessions[code];
+                        saveEndedSessions();
+                        state.sessions[code] = cloudSess;
+                        saveSessions();
+                        verifiedStudentSession = cloudSess;
+                        updateRacePreviewInfo();
+                        setStudentStartButtonState(true, `Course "${code}" validée par le professeur.`, false);
+                        return;
+                    }
+                }
+
+                const fallbackLocal = normalizeSessionObj(state.sessions[code]);
+                if (fallbackLocal && !state.endedSessions[code]) {
+                    verifiedStudentSession = fallbackLocal;
+                    updateRacePreviewInfo();
+                    setStudentStartButtonState(true, `Course "${code}" prête.`, false);
+                } else {
+                    verifiedStudentSession = null;
+                    updateRacePreviewInfo();
+                    setStudentStartButtonState(false, 'Course introuvable : demandez à votre professeur de créer ce code course', true);
+                }
+            }, 350);
         }
 
         function updateRacePreviewInfo() {
             const el = document.getElementById('race-preview-count');
             if (!el) return;
-            const code = document.getElementById('stu-race-code')?.value || '';
-            const obj = getSessionOrDefaultObjectives(code);
-            el.textContent = `Objectif : ${obj.targetDistance} m • Allure cible : ${formatPace(obj.targetPace)}`;
+            const code = String(document.getElementById('stu-race-code')?.value || '').trim().toUpperCase();
+            const sess = (verifiedStudentSession && verifiedStudentSession.code === code)
+                ? verifiedStudentSession
+                : (code && !state.endedSessions[code] ? normalizeSessionObj(state.sessions[code]) : null);
+
+            if (!code) {
+                el.textContent = 'Saisissez un code créé par votre professeur';
+                return;
+            }
+            if (!sess) {
+                el.textContent = 'Aucune course active pour ce code';
+                return;
+            }
+            const orderLabel = sess.orderMode === 'sequential' ? 'Séquentiel' : 'Aléatoire';
+            el.textContent = `Objectif : ${sess.targetDistance} m • Allure cible : ${formatPace(sess.targetPace)} • ${orderLabel}`;
         }
 
         function shuffleArray(arr) {
@@ -1864,7 +1976,7 @@
             return sequence;
         }
 
-        function startStudentRace(e) {
+        async function startStudentRace(e) {
             e.preventDefault();
             const lastName = document.getElementById('stu-lastname').value.trim();
             const firstName = document.getElementById('stu-firstname').value.trim();
@@ -1881,9 +1993,34 @@
                 return;
             }
 
-            const obj = getSessionOrDefaultObjectives(raceCode);
+            // Vérification stricte côté Google Sheets (si configuré) puis locale
+            let session = null;
+            if (state.sheetsUrl) {
+                setStudentStartButtonState(false, 'Vérification du code course sur Google Sheets...', false);
+                session = await fetchSessionFromSheets(raceCode);
+                if (session) {
+                    delete state.endedSessions[raceCode];
+                    saveEndedSessions();
+                    state.sessions[raceCode] = session;
+                    saveSessions();
+                }
+            }
+            if (!session && !state.endedSessions[raceCode]) {
+                session = normalizeSessionObj(state.sessions[raceCode]);
+            }
+
+            if (!session) {
+                verifiedStudentSession = null;
+                updateRacePreviewInfo();
+                setStudentStartButtonState(false, 'Course introuvable : demandez à votre professeur de créer ce code course', true);
+                showToast('Course introuvable : demandez à votre professeur de créer ce code course', 'error');
+                return;
+            }
+
+            verifiedStudentSession = session;
+            const validationRadius = Math.max(5, Number(state.config.validationRadius) || 15);
             const startBeacon = state.beacons.find(b => b.type === 'start') || null;
-            const sequence = generateSequenceForDistance(obj.targetDistance, obj.orderMode, startBeacon);
+            const sequence = generateSequenceForDistance(session.targetDistance, session.orderMode, startBeacon);
             const now = Date.now();
 
             state.activeRace = {
@@ -1892,9 +2029,10 @@
                 sequence,
                 currentIndex: 0,
                 startBeaconId: startBeacon ? startBeacon.id : null,
-                targetDistance: obj.targetDistance,
-                targetPace: obj.targetPace,
-                validationRadius: obj.validationRadius,
+                targetDistance: session.targetDistance,
+                targetPace: session.targetPace,
+                orderMode: session.orderMode,
+                validationRadius,
                 startTime: now,
                 lastSplitTime: now,
                 totalDistance: 0,
@@ -1915,7 +2053,7 @@
             updateStudentChatBadge();
             saveActiveRace();
             enterActiveRaceUI();
-            showToast(`Bonne course ${firstName} ! Objectif : ${obj.targetDistance} m à ${formatPace(obj.targetPace)}.`, 'success');
+            showToast(`Bonne course ${firstName} ! Objectif : ${session.targetDistance} m à ${formatPace(session.targetPace)}.`, 'success');
         }
 
         function enterActiveRaceUI() {
@@ -2229,7 +2367,8 @@
             document.getElementById('student-finish').classList.add('hidden');
             document.getElementById('student-race').classList.add('hidden');
             document.getElementById('student-register').classList.remove('hidden');
-            updateRacePreviewInfo();
+            verifiedStudentSession = null;
+            onStudentRaceCodeInput();
         }
 
         /* ============================================================
@@ -2992,7 +3131,7 @@
             state.config.targetDistance = Math.max(100, Number(document.getElementById('cfg-target-distance').value) || 1000);
             state.config.targetPace = clamp(Number(document.getElementById('cfg-target-pace').value) || 6.5, 2, 20);
             try { localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config)); } catch (e) {}
-            updateRacePreviewInfo();
+            onStudentRaceCodeInput();
             showToast('Paramètres GPS et parcours sauvegardés.', 'success');
         }
 
@@ -3010,30 +3149,44 @@
             });
         }
 
+        function formatResultDateTime(isoStr) {
+            const d = isoStr ? new Date(isoStr) : new Date();
+            if (Number.isNaN(d.getTime())) return String(isoStr || '');
+            return d.toLocaleString('fr-FR', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+
         function renderResultsTable() {
             const body = document.getElementById('teacher-results-body');
             if (!body) return;
             const rows = getFilteredResults();
             if (!rows.length) {
-                body.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-gray-400 text-xs">Aucun résultat enregistré.</td></tr>';
+                body.innerHTML = '<tr><td colspan="11" class="text-center py-6 text-gray-400 text-xs">Aucun résultat enregistré.</td></tr>';
                 return;
             }
             body.innerHTML = rows.map(r => {
                 const syncBadge = r.synced
                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">OK</span>'
                     : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">En attente</span>';
-                const scoreColor = (r.scorePct || 0) >= 80 ? 'text-emerald-700' : ((r.scorePct || 0) >= 50 ? 'text-amber-700' : 'text-red-700');
+                const scoreVal = r.scorePct ?? 0;
+                const scoreColor = scoreVal >= 80 ? 'text-emerald-700' : (scoreVal >= 50 ? 'text-amber-700' : 'text-red-700');
+                const found = Array.isArray(r.beaconsFound) && r.beaconsFound.length
+                    ? r.beaconsFound.map((b, i) => `Balise ${i + 1}: ${b}`).join(' • ')
+                    : '—';
                 return `
                 <tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 font-mono text-xs text-gray-600 whitespace-nowrap">${escapeHtml(formatResultDateTime(r.createdAt))}</td>
                     <td class="px-3 py-2 font-bold text-gray-900">${escapeHtml(r.lastName)}</td>
                     <td class="px-3 py-2">${escapeHtml(r.firstName)}</td>
                     <td class="px-3 py-2">${escapeHtml(r.stuClass)}</td>
+                    <td class="px-3 py-2">${escapeHtml(r.teacher || '—')}</td>
                     <td class="px-3 py-2 font-mono font-bold text-forest">${escapeHtml(r.raceCode)}</td>
-                    <td class="px-3 py-2 text-right font-mono font-bold">${escapeHtml(r.totalTimeFormatted)}</td>
-                    <td class="px-3 py-2 text-right font-mono">${r.totalDistance || 0} m</td>
-                    <td class="px-3 py-2 text-right font-mono">${formatPace(r.actualPace)}</td>
-                    <td class="px-3 py-2 text-right font-mono">${r.efficiencyPct ?? 0}%</td>
-                    <td class="px-3 py-2 text-right font-mono font-black ${scoreColor}">${r.scorePct ?? 0}%</td>
+                    <td class="px-3 py-2 text-right font-mono font-black ${scoreColor}">${scoreVal}%</td>
+                    <td class="px-3 py-2 text-right font-mono text-blue-700 font-bold">${r.paceScorePct ?? 0}%</td>
+                    <td class="px-3 py-2 text-right font-mono text-emerald-700 font-bold">${r.efficiencyPct ?? 0}%</td>
+                    <td class="px-3 py-2 text-xs text-gray-700 max-w-xs truncate" title="${escapeHtml(found)}">${escapeHtml(found)}</td>
                     <td class="px-3 py-2 text-center">${syncBadge}</td>
                 </tr>`;
             }).join('');
@@ -3043,13 +3196,26 @@
             const rows = getFilteredResults();
             if (!rows.length) { showToast('Aucun résultat à exporter.', 'warning'); return; }
             const maxBeacons = rows.reduce((m, r) => Math.max(m, Array.isArray(r.beaconsFound) ? r.beaconsFound.length : 0), 0);
-            const headers = ['Nom', 'Prénom', 'Classe', 'Professeur', 'Code course', 'Temps', 'Dist GPS (m)', 'Allure', 'Efficacité (%)', 'Score (%)'];
+            const headers = [
+                'Date et heure', 'Nom', 'Prénom', 'Classe', 'Professeur', 'Code course',
+                'Pourcentage total', 'Pourcentage allure', 'Pourcentage efficacité'
+            ];
             for (let i = 1; i <= maxBeacons; i++) headers.push(`Balise ${i}`);
             const csvCell = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
             const lines = [headers.map(csvCell).join(';')];
             rows.forEach(r => {
                 const found = Array.isArray(r.beaconsFound) ? r.beaconsFound : [];
-                const line = [r.lastName, r.firstName, r.stuClass, r.teacher, r.raceCode, r.totalTimeFormatted, r.totalDistance || 0, formatPace(r.actualPace), r.efficiencyPct ?? 0, r.scorePct ?? 0];
+                const line = [
+                    formatResultDateTime(r.createdAt),
+                    r.lastName,
+                    r.firstName,
+                    r.stuClass,
+                    r.teacher || '',
+                    r.raceCode,
+                    r.scorePct ?? 0,
+                    r.paceScorePct ?? 0,
+                    r.efficiencyPct ?? 0
+                ];
                 for (let i = 0; i < maxBeacons; i++) line.push(found[i] || '');
                 lines.push(line.map(csvCell).join(';'));
             });
@@ -3288,9 +3454,9 @@
         function getAppsScriptTemplate() {
             return [
                 '// ==============================================================',
-                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v5-virtual-gps)',
+                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v6-virtual-gps)',
                 '// ==============================================================',
-                'var API_VERSION = "v5-virtual-gps";',
+                'var API_VERSION = "v6-virtual-gps";',
                 '',
                 'function getOrCreateSheet(ss, name, headers) {',
                 '  var sh = ss.getSheetByName(name);',
@@ -3317,7 +3483,7 @@
                 '    var code = String(vals[i][0]||"").trim().toUpperCase();',
                 '    if (!code) continue;',
                 '    if (String(vals[i][6]||"") === "ENDED") { delete byCode[code]; continue; }',
-                '    byCode[code] = { code: code, teacher: String(vals[i][1]||""), targetDistance: Number(vals[i][2])||1000, targetPace: Number(vals[i][3])||6.5, orderMode: String(vals[i][4]||"random"), createdAt: Number(vals[i][5])||Date.now() };',
+                '    byCode[code] = { code: code, teacher: String(vals[i][1]||""), targetDistance: Number(vals[i][2])||0, targetPace: Number(vals[i][3])||0, targetPaceMinKm: Number(vals[i][3])||0, orderMode: String(vals[i][4]||"random"), createdAt: Number(vals[i][5])||Date.now() };',
                 '  }',
                 '  var list = []; for (var k in byCode) list.push(byCode[k]); return list;',
                 '}',
@@ -3334,9 +3500,10 @@
                 '    }',
                 '    if (a === "saveResult") {',
                 '      var r = data.result;',
-                '      var base = ["Nom","Prénom","Classe","Professeur","Code course","Temps","Dist GPS (m)","Allure","Score Allure (%)","Efficacité (%)","Score Global (%)"];',
+                '      var base = ["Date et heure","Nom","Prénom","Classe","Professeur","Code course","Pourcentage total","Pourcentage allure","Pourcentage efficacité"];',
                 '      var shR = getOrCreateSheet(ss, "Parcours", base);',
-                '      var row = [r.lastName, r.firstName, r.stuClass, r.teacher, String(r.raceCode||"").toUpperCase(), r.totalTimeFormatted, r.totalDistance||0, r.actualPace||"", r.paceScorePct||0, r.efficiencyPct||0, r.scorePct||0].concat(r.beaconsFound||[]);',
+                '      var dt = r.createdAt ? new Date(r.createdAt) : new Date();',
+                '      var row = [dt, r.lastName, r.firstName, r.stuClass, r.teacher||"", String(r.raceCode||"").toUpperCase(), r.scorePct ?? 0, r.paceScorePct ?? 0, r.efficiencyPct ?? 0].concat(r.beaconsFound||[]);',
                 '      shR.appendRow(row);',
                 '      return jsonOut({ ok: true });',
                 '    }',
@@ -3396,6 +3563,13 @@
                 '  if (a === "ping") return jsonOut({ ok: true });',
                 '  if (a === "getBeacons") return jsonOut({ ok: true, beacons: readBeacons(ss) });',
                 '  if (a === "getBootstrap") return jsonOut({ ok: true, beacons: readBeacons(ss), sessions: readSessions(ss) });',
+                '  if (a === "getSession") {',
+                '    var rc = String(p.raceCode || "").trim().toUpperCase();',
+                '    var sessions = readSessions(ss);',
+                '    var found = null;',
+                '    for (var i = 0; i < sessions.length; i++) { if (sessions[i].code === rc) { found = sessions[i]; break; } }',
+                '    return jsonOut({ ok: true, found: Boolean(found), session: found, sessions: sessions });',
+                '  }',
                 '  if (a === "getLiveState") {',
                 '    var fc = String(p.raceCode||"").trim().toUpperCase();',
                 '    var shG = getOrCreateSheet(ss, "Live_GPS", ["StudentID","Prenom","Nom","Classe","CodeCourse","Lat","Lng","Cible","CibleCode","Validees","Total","Distance","Statut","UpdatedAt"]);',
@@ -3451,7 +3625,7 @@
             renderResultsTable();
             updatePendingSyncCount();
             refreshLiveCodeFilterDropdown();
-            updateRacePreviewInfo();
+            onStudentRaceCodeInput();
 
             if (state.activeRace) enterActiveRaceUI();
         });
