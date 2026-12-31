@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Course d'Orientation CCM - NFC &amp; Google Sheets</title>
+    <title>Course d'Orientation CCM - Balises Virtuelles GPS</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Police Inter -->
@@ -43,7 +43,7 @@
             overscroll-behavior-y: contain;
         }
 
-        /* Animations IOF & Radar NFC */
+        /* Animations IOF & Radar GPS */
         @keyframes pulse-ring {
             0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.9; }
             100% { transform: translate(-50%, -50%) scale(1.85); opacity: 0; }
@@ -58,15 +58,32 @@
             animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
 
-        @keyframes nfc-radar {
-            0% { transform: scale(0.5); opacity: 0.9; }
-            100% { transform: scale(2.4); opacity: 0; }
+        @keyframes gps-dot-pulse {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.85; }
+            100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
         }
-        .nfc-wave {
-            animation: nfc-radar 1.8s ease-out infinite;
+        .student-gps-pulse::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 14px; height: 14px;
+            border-radius: 50%;
+            background: rgba(37, 99, 235, 0.45);
+            animation: gps-dot-pulse 1.8s ease-out infinite;
         }
-        .nfc-wave-delay {
-            animation: nfc-radar 1.8s ease-out 0.6s infinite;
+
+        @keyframes target-sat-pulse {
+            0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.95; }
+            100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+        }
+        .sat-target-highlight::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            border: 3px solid #f59e0b;
+            animation: target-sat-pulse 1.4s ease-out infinite;
         }
 
         /* Zone Carte Interactive */
@@ -144,7 +161,7 @@
                 </div>
                 <div>
                     <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">CO Site CCM</h1>
-                    <p class="text-[11px] text-emerald-200 font-medium leading-none">Course d'Orientation NFC</p>
+                    <p class="text-[11px] text-emerald-200 font-medium leading-none">Balises Virtuelles GPS</p>
                 </div>
             </div>
 
@@ -158,16 +175,12 @@
                 </button>
             </div>
 
-            <!-- Indicateur Web NFC & Test NFC (Professeur uniquement) -->
+            <!-- Indicateur GPS -->
             <div class="flex items-center gap-2">
-                <div id="nfc-status-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-900/80 border border-emerald-700">
-                    <span id="nfc-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                    <span id="nfc-status-text">Vérification NFC...</span>
+                <div id="gps-status-badge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-900/80 border border-emerald-700">
+                    <span id="gps-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="gps-status-text">GPS Virtuel Actif</span>
                 </div>
-                <button id="btn-toggle-sim" onclick="toggleSimulationMode()" title="Activer/Désactiver le test NFC (Espace Professeur uniquement)" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all bg-emerald-900/60 border-emerald-600 text-emerald-200 hover:bg-emerald-800">
-                    <span>📡</span>
-                    <span id="sim-toggle-label">Test NFC: OFF</span>
-                </button>
             </div>
         </div>
     </header>
@@ -187,7 +200,7 @@
                         <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-2xl">🧭</div>
                         <div>
                             <h2 class="text-xl font-extrabold">Départ de la course</h2>
-                            <p class="text-sm text-emerald-100">Site CCM — Identifiez-vous pour commencer</p>
+                            <p class="text-sm text-emerald-100">Site CCM — Balises virtuelles auto-validées par GPS</p>
                         </div>
                     </div>
                 </div>
@@ -220,7 +233,7 @@
 
                     <div id="race-preview-info" class="bg-forest-50 border border-emerald-200 rounded-xl p-3.5 text-sm text-forest flex flex-wrap items-center justify-between gap-2">
                         <span class="font-semibold">Objectif du parcours :</span>
-                        <span id="race-preview-count" class="font-extrabold bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">5 balises</span>
+                        <span id="race-preview-count" class="font-extrabold bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200">1000 m • 6.5 min/km</span>
                     </div>
 
                     <button type="submit" id="btn-student-start" class="w-full py-4 rounded-xl bg-iof hover:bg-iof-dark active:scale-[0.99] text-white font-extrabold text-lg shadow-lg shadow-red-600/25 transition-all flex items-center justify-center gap-2">
@@ -261,9 +274,9 @@
                             <div id="timer-split" class="text-lg sm:text-2xl font-black text-iof tabular-nums">00:00</div>
                         </div>
                         <div class="bg-gray-50 rounded-xl p-2 border border-gray-100">
-                            <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Distance</div>
+                            <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">Distance GPS</div>
                             <div id="race-distance" class="text-lg sm:text-2xl font-black text-gray-800 tabular-nums">0 m</div>
-                            <div id="race-distance-goal" class="hidden text-[10px] font-bold text-amber-700"></div>
+                            <div id="race-distance-goal" class="text-[10px] font-bold text-amber-700"></div>
                         </div>
                     </div>
                 </div>
@@ -275,7 +288,7 @@
                             <span id="target-beacon-num">B1</span>
                         </div>
                         <div>
-                            <div class="text-xs text-emerald-200 font-semibold uppercase tracking-wider">Balise à trouver</div>
+                            <div class="text-xs text-emerald-200 font-semibold uppercase tracking-wider">Balise virtuelle à atteindre</div>
                             <div id="target-beacon-name" class="font-extrabold text-sm sm:text-base leading-tight">Chargement...</div>
                             <div id="target-beacon-desc" class="text-xs text-emerald-100/90 mt-0.5"></div>
                         </div>
@@ -287,7 +300,7 @@
 
                 <!-- Carte Interactive Élève -->
                 <div class="relative bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
-                    <div id="student-map-viewport" class="map-viewport w-full h-[52vh] sm:h-[58vh] min-h-[340px]">
+                    <div id="student-map-viewport" class="map-viewport w-full h-[50vh] sm:h-[56vh] min-h-[330px]">
                         <div id="student-map-stage" class="map-stage"></div>
                     </div>
                     <!-- Contrôles Zoom / Recentrage -->
@@ -298,21 +311,33 @@
                     </div>
                 </div>
 
-                <!-- Actions Scan NFC & Chat Professeur -->
+                <!-- Radar de Proximité GPS & Chat Professeur -->
                 <div class="space-y-2 pt-1">
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                        <button onclick="startStudentNfcScan()" class="sm:col-span-8 py-4 rounded-2xl bg-iof hover:bg-iof-dark active:scale-[0.99] text-white font-extrabold text-lg shadow-lg shadow-red-600/30 transition-all flex items-center justify-center gap-3">
-                            <span class="text-2xl">📱</span>
-                            <span>Scanner la balise NFC</span>
-                        </button>
+                        <!-- Barre Radar Proximité GPS -->
+                        <div id="gps-radar-bar" class="sm:col-span-8 p-3.5 rounded-2xl bg-slate-900 text-white shadow-lg border border-slate-700 flex flex-col justify-center gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span id="radar-pulse-dot" class="w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                                    <span id="radar-dist-text" class="font-extrabold text-base sm:text-lg truncate">Recherche du signal GPS...</span>
+                                </div>
+                                <span id="radar-radius-pill" class="px-2 py-0.5 rounded-lg bg-white/15 text-emerald-200 text-[11px] font-bold shrink-0">
+                                    Validation auto &lt; 15 m
+                                </span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+                                <div id="radar-progress-fill" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 10%;"></div>
+                            </div>
+                        </div>
+
                         <button onclick="openStudentChatModal()" class="sm:col-span-4 relative py-3.5 sm:py-4 px-4 rounded-2xl bg-forest hover:bg-forest-light active:scale-[0.99] text-white font-extrabold text-base shadow-md transition-all flex items-center justify-center gap-2">
                             <span class="text-xl">💬</span>
                             <span>Chat Prof</span>
                             <span id="stu-chat-unread" class="hidden absolute -top-2 -right-1 min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-400 text-gray-900 text-xs font-black flex items-center justify-center shadow border-2 border-white">0</span>
                         </button>
                     </div>
-                    <button onclick="openManualOrSimScanModal()" class="w-full py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 font-bold text-xs sm:text-sm transition-colors">
-                        ⌨️ Saisir le code de la balise manuellement
+                    <button onclick="openManualOrSimScanModal()" class="w-full py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 text-gray-600 font-bold text-xs sm:text-sm transition-colors">
+                        ⌨️ Valider par code (secours)
                     </button>
                 </div>
             </div>
@@ -325,6 +350,41 @@
                     <p id="finish-stu-info" class="text-emerald-100 font-medium mt-1">Lucas Martin — 3A</p>
                 </div>
                 <div class="p-5 sm:p-6 space-y-5">
+                    <!-- Évaluation en % -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-extrabold text-gray-900 text-sm sm:text-base">🎯 Évaluation globale</h3>
+                            <span id="finish-global-score-badge" class="px-3.5 py-1 rounded-full bg-forest text-white font-black text-lg sm:text-xl shadow-sm">0%</span>
+                        </div>
+                        <div class="w-full h-3 rounded-full bg-gray-200 overflow-hidden">
+                            <div id="finish-global-bar" class="h-full rounded-full bg-forest transition-all duration-700" style="width: 0%"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <!-- Allure -->
+                            <div class="bg-white rounded-xl p-3 border border-gray-200 space-y-1.5">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-gray-700">⚡ Vitesse / Allure (50%)</span>
+                                    <span id="finish-pace-score" class="text-blue-700 font-black">0%</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+                                    <div id="finish-pace-bar" class="h-full rounded-full bg-blue-600 transition-all duration-700" style="width: 0%"></div>
+                                </div>
+                                <div id="finish-pace-detail" class="text-[11px] text-gray-500 font-medium">Réelle : — min/km • Cible : — min/km</div>
+                            </div>
+                            <!-- Efficacité -->
+                            <div class="bg-white rounded-xl p-3 border border-gray-200 space-y-1.5">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-gray-700">🧭 Efficacité tracé (50%)</span>
+                                    <span id="finish-eff-score" class="text-emerald-700 font-black">0%</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-gray-200 overflow-hidden">
+                                    <div id="finish-eff-bar" class="h-full rounded-full bg-emerald-600 transition-all duration-700" style="width: 0%"></div>
+                                </div>
+                                <div id="finish-eff-detail" class="text-[11px] text-gray-500 font-medium">Idéale : 0 m / Réelle GPS : 0 m</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Statistiques Globales -->
                     <div class="grid grid-cols-3 gap-3 text-center">
                         <div class="bg-forest-50 rounded-2xl p-3 border border-emerald-200">
@@ -332,12 +392,12 @@
                             <div id="finish-total-time" class="text-xl sm:text-2xl font-black text-forest mt-1">00:00</div>
                         </div>
                         <div class="bg-blue-50 rounded-2xl p-3 border border-blue-200">
-                            <div class="text-xs font-bold text-blue-800 uppercase">Distance</div>
+                            <div class="text-xs font-bold text-blue-800 uppercase">Dist. GPS</div>
                             <div id="finish-total-dist" class="text-xl sm:text-2xl font-black text-blue-900 mt-1">0 m</div>
                         </div>
                         <div class="bg-amber-50 rounded-2xl p-3 border border-amber-200">
-                            <div class="text-xs font-bold text-amber-800 uppercase">Vitesse Moy.</div>
-                            <div id="finish-avg-speed" class="text-xl sm:text-2xl font-black text-amber-900 mt-1">0 km/h</div>
+                            <div class="text-xs font-bold text-amber-800 uppercase">Allure Moy.</div>
+                            <div id="finish-avg-pace" class="text-xl sm:text-2xl font-black text-amber-900 mt-1">—</div>
                         </div>
                     </div>
 
@@ -356,7 +416,8 @@
                                 <tr>
                                     <th class="px-3 py-2.5">#</th>
                                     <th class="px-3 py-2.5">Balise</th>
-                                    <th class="px-3 py-2.5 text-right">Distance</th>
+                                    <th class="px-3 py-2.5 text-right">Idéale</th>
+                                    <th class="px-3 py-2.5 text-right">GPS réel</th>
                                     <th class="px-3 py-2.5 text-right">Interm.</th>
                                     <th class="px-3 py-2.5 text-right">Cumulé</th>
                                 </tr>
@@ -397,14 +458,14 @@
                 </button>
             </div>
 
-            <!-- ONGLET 1 : GESTION DES BALISES -->
+            <!-- ONGLET 1 : GESTION DES BALISES VIRTUELLES -->
             <div id="teacher-tab-beacons" class="teacher-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <!-- Carte interactive Professeur (7 cols) -->
                 <div class="lg:col-span-7 bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
                     <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="font-extrabold text-gray-900 text-sm">Carte du Site CCM</h3>
-                            <p id="teacher-map-hint" class="text-xs text-gray-500">Cliquez sur la carte pour placer ou déplacer une balise.</p>
+                            <h3 class="font-extrabold text-gray-900 text-sm">Carte du Site CCM — 50 Balises Virtuelles</h3>
+                            <p id="teacher-map-hint" class="text-xs text-gray-500">Cliquez sur la carte pour placer ou déplacer une balise virtuelle.</p>
                         </div>
                         <button onclick="teacherMapCtrl && teacherMapCtrl.reset()" class="px-2.5 py-1.5 rounded-lg bg-white border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-100">
                             🔄 Recentrer
@@ -426,7 +487,7 @@
                     <!-- Formulaire Balise -->
                     <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-4">
                         <div class="flex items-center justify-between mb-3">
-                            <h3 id="beacon-form-title" class="font-extrabold text-gray-900 text-base">➕ Nouvelle balise</h3>
+                            <h3 id="beacon-form-title" class="font-extrabold text-gray-900 text-base">➕ Nouvelle balise virtuelle</h3>
                             <button type="button" onclick="resetBeaconForm()" class="text-xs font-bold text-gray-500 hover:text-forest">Réinitialiser</button>
                         </div>
                         <form id="form-beacon" onsubmit="saveBeaconForm(event)" class="space-y-3">
@@ -447,7 +508,7 @@
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 mb-1">Code unique NFC *</label>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Code de secours *</label>
                                 <div class="flex gap-1.5">
                                     <input type="text" id="b-code" required placeholder="CO-B01-XXXX" class="flex-1 px-3 py-2 rounded-xl border border-gray-300 text-sm font-mono font-bold uppercase focus:ring-2 focus:ring-forest outline-none">
                                     <button type="button" onclick="generateRandomBeaconCode()" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-700" title="Générer un code">🎲</button>
@@ -493,11 +554,6 @@
                                 </div>
                             </div>
 
-                            <!-- Bouton Encoder NFC -->
-                            <button type="button" onclick="encodeTeacherNfcTag()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
-                                <span>📡 Encoder &amp; Scanner Badge NFC</span>
-                            </button>
-
                             <div class="flex gap-2">
                                 <button type="submit" class="flex-1 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-white font-extrabold text-sm shadow-sm transition-all">
                                     💾 Enregistrer la balise
@@ -514,7 +570,7 @@
                         <div class="flex items-center justify-between mb-2.5">
                             <h3 class="font-extrabold text-gray-900 text-sm">Liste des balises (<span id="beacon-list-count">0</span>)</h3>
                             <div class="flex gap-2">
-                                <button onclick="loadDemoBeacons(true)" class="text-[11px] font-bold text-forest hover:underline">Démo (5)</button>
+                                <button onclick="loadDemoBeacons(true)" class="text-[11px] font-bold text-forest hover:underline">Démo (50)</button>
                                 <button onclick="confirmClearAllBeacons()" class="text-[11px] font-bold text-red-600 hover:underline">Tout effacer</button>
                             </div>
                         </div>
@@ -539,15 +595,20 @@
                     </button>
                 </div>
 
-                <!-- Bandeau Lancement / Configuration de Course -->
+                <!-- Bandeau Lancement / Configuration / Fin de Course -->
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-4 sm:p-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <div>
-                            <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">🏁 Lancer / Configurer une session de course</h3>
-                            <p class="text-xs text-gray-500">Définissez un code de course (ex : la classe) et les objectifs à atteindre avant de communiquer le code aux élèves.</p>
+                            <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">🏁 Lancer / Gérer une session de course</h3>
+                            <p class="text-xs text-gray-500">Définissez un code de course, la distance souhaitée et l'allure cible (min/km).</p>
                         </div>
-                        <div id="live-session-status" class="px-3 py-1 rounded-full bg-forest-50 border border-emerald-200 text-forest text-xs font-extrabold">
-                            Code actif : <span id="active-session-code-label" class="font-mono">—</span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="live-session-status" class="px-3 py-1 rounded-full bg-forest-50 border border-emerald-200 text-forest text-xs font-extrabold">
+                                Code actif : <span id="active-session-code-label" class="font-mono">—</span>
+                            </div>
+                            <button type="button" onclick="confirmEndRaceSession()" class="px-3.5 py-1.5 rounded-xl bg-iof hover:bg-iof-dark text-white font-extrabold text-xs shadow-sm transition-all flex items-center gap-1.5">
+                                <span>🛑 Terminer la course</span>
+                            </button>
                         </div>
                     </div>
                     <form id="form-launch-session" onsubmit="launchTeacherRaceSession(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -560,12 +621,12 @@
                             <input type="text" id="sess-teacher" placeholder="Ex: M. Dupont" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm focus:ring-2 focus:ring-forest outline-none">
                         </div>
                         <div class="lg:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Balises min.</label>
-                            <input type="number" id="sess-min-beacons" min="1" max="50" value="5" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold focus:ring-2 focus:ring-forest outline-none">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Distance souhaitée (m)</label>
+                            <input type="number" id="sess-target-distance" min="100" step="50" value="1000" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold focus:ring-2 focus:ring-forest outline-none">
                         </div>
                         <div class="lg:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Distance min. (m)</label>
-                            <input type="number" id="sess-min-distance" min="0" step="50" value="0" placeholder="0 = aucune" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold focus:ring-2 focus:ring-forest outline-none">
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Allure cible (min/km)</label>
+                            <input type="number" id="sess-target-pace" min="2" max="20" step="0.1" value="6.5" required class="w-full px-3 py-2 rounded-xl border border-gray-300 text-sm font-bold focus:ring-2 focus:ring-forest outline-none">
                         </div>
                         <div class="lg:col-span-2">
                             <label class="block text-xs font-bold text-gray-700 mb-1">Ordre balises</label>
@@ -575,7 +636,7 @@
                             </select>
                         </div>
                         <div class="lg:col-span-2">
-                            <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-iof hover:bg-iof-dark text-white font-extrabold text-sm shadow-sm transition-all">
+                            <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-forest hover:bg-forest-light text-white font-extrabold text-sm shadow-sm transition-all">
                                 🚀 Lancer course
                             </button>
                         </div>
@@ -592,7 +653,7 @@
                                     <span>🛰️ Carte Satellite GPS en direct</span>
                                     <span id="live-count-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[11px] font-black">0 élève</span>
                                 </h3>
-                                <p class="text-[11px] text-gray-500">Vue satellite (Esri) — Positions GPS actualisées automatiquement.</p>
+                                <p class="text-[11px] text-gray-500">Cliquez sur un élève pour voir sa balise cible et le trajet restant.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <select id="live-filter-code" onchange="onLiveFilterCodeChange()" class="px-2.5 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-mono font-bold text-forest">
@@ -615,7 +676,8 @@
                         <div id="live-satellite-map" class="w-full h-[420px] sm:h-[520px] bg-slate-900"></div>
                         <div class="px-4 py-2 bg-gray-50 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-600">
                             <div class="flex items-center gap-3">
-                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Élève en course</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> En course</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> Sélectionné</span>
                                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Terminé</span>
                                 <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border-2 border-iof bg-white inline-block"></span> Balise</span>
                             </div>
@@ -630,6 +692,13 @@
                             <div class="flex items-center justify-between mb-2">
                                 <h3 class="font-extrabold text-gray-900 text-sm">🏃 Participants sur ce code</h3>
                                 <span id="live-last-sync" class="text-[10px] font-mono text-gray-400">En direct</span>
+                            </div>
+                            <div id="selected-student-target-card" class="hidden mb-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="font-extrabold truncate" id="sel-card-title">Cible de l'élève</div>
+                                    <div class="text-[11px] font-semibold text-amber-800" id="sel-card-subtitle">Distance restante : —</div>
+                                </div>
+                                <button onclick="selectLiveStudent(null)" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100">✕</button>
                             </div>
                             <div id="live-participants-list" class="space-y-2 max-h-[195px] overflow-y-auto pr-1">
                                 <p class="text-xs text-gray-400 text-center py-4">Aucun participant actif pour ce code de course.</p>
@@ -679,7 +748,7 @@
                 </div>
             </div>
 
-            <!-- ONGLET 3 : CONFIGURATION PARCOURS & CARTE -->
+            <!-- ONGLET 3 : CONFIGURATION PARCOURS, RAYON GPS & CARTE -->
             <div id="teacher-tab-config" class="teacher-tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Import Carte & Calibrage -->
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-5 space-y-4">
@@ -716,27 +785,32 @@
                     </div>
                 </div>
 
-                <!-- Paramètres Parcours par défaut & Sécurité -->
+                <!-- Paramètres Parcours par défaut, Rayon GPS & Sécurité -->
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-5 space-y-4">
-                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">⚙️ Paramètres par défaut &amp; Sécurité</h3>
+                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">⚙️ Paramètres GPS &amp; Sécurité</h3>
 
                     <div class="space-y-3">
                         <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Rayon de validation auto GPS (mètres)</label>
+                            <input type="number" id="cfg-validation-radius" min="5" max="100" step="1" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">
+                            <p class="text-[11px] text-gray-500 mt-1">La balise virtuelle est automatiquement validée lorsque l'élève s'en approche à moins de cette distance (défaut : 15 m).</p>
+                        </div>
+                        <div>
                             <label class="block text-xs font-bold text-gray-700 mb-1">Ordre de passage par défaut</label>
                             <select id="cfg-order-mode" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-white font-semibold">
-                                <option value="sequential">Séquentiel (ordre de la liste)</option>
                                 <option value="random">Aléatoire (différent par élève)</option>
+                                <option value="sequential">Séquentiel (ordre de la liste)</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de balises par parcours élève (défaut)</label>
-                            <input type="number" id="cfg-beacon-count" min="1" max="50" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">
-                            <p class="text-[11px] text-gray-500 mt-1">Utilisé si le code course n'a pas de configuration spécifique. Vous pouvez lancer des courses avec distance min. dans l'onglet 2.</p>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Distance minimale par défaut (mètres)</label>
-                            <input type="number" id="cfg-min-distance" min="0" step="50" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">
-                            <p class="text-[11px] text-gray-500 mt-1">0 = pas de distance minimale imposée.</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Distance cible défaut (m)</label>
+                                <input type="number" id="cfg-target-distance" min="100" step="50" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-700 mb-1">Allure cible défaut (min/km)</label>
+                                <input type="number" id="cfg-target-pace" min="2" max="20" step="0.1" onchange="saveCourseConfig()" class="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">
+                            </div>
                         </div>
                     </div>
 
@@ -762,8 +836,8 @@
             <div id="teacher-tab-results" class="teacher-tab-panel hidden bg-white rounded-2xl shadow-md border border-gray-200 p-4 sm:p-5 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h3 class="font-extrabold text-gray-900 text-base">📊 Parcours &amp; Résultats enregistrés</h3>
-                        <p class="text-xs text-gray-500">Format Sheet : Nom, Prénom, Classe, Professeur, Code course, Temps, Vitesse, puis 1 colonne par balise trouvée.</p>
+                        <h3 class="font-extrabold text-gray-900 text-base">📊 Parcours &amp; Évaluations enregistrés</h3>
+                        <p class="text-xs text-gray-500">Inclut Score global (%), Allure (min/km), Efficacité (%), Temps et balises trouvées.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="exportResultsCSV()" class="px-3.5 py-2 rounded-xl bg-forest hover:bg-forest-light text-white text-xs font-extrabold shadow-sm">
@@ -791,11 +865,12 @@
                                 <th class="px-3 py-2.5">Nom</th>
                                 <th class="px-3 py-2.5">Prénom</th>
                                 <th class="px-3 py-2.5">Classe</th>
-                                <th class="px-3 py-2.5">Professeur</th>
-                                <th class="px-3 py-2.5">Code course</th>
+                                <th class="px-3 py-2.5">Code</th>
                                 <th class="px-3 py-2.5 text-right">Temps</th>
-                                <th class="px-3 py-2.5 text-right">Vitesse</th>
-                                <th class="px-3 py-2.5">Balises trouvées</th>
+                                <th class="px-3 py-2.5 text-right">Dist. GPS</th>
+                                <th class="px-3 py-2.5 text-right">Allure (min/km)</th>
+                                <th class="px-3 py-2.5 text-right">Efficacité (%)</th>
+                                <th class="px-3 py-2.5 text-right">Score (%)</th>
                                 <th class="px-3 py-2.5 text-center">Sheets</th>
                             </tr>
                         </thead>
@@ -807,8 +882,8 @@
             <!-- ONGLET 5 : CONNEXION GOOGLE SHEETS -->
             <div id="teacher-tab-sheets" class="teacher-tab-panel hidden space-y-4">
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 p-5 space-y-4">
-                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script)</h3>
-                    <p class="text-xs text-gray-600">Collez l'URL de déploiement de votre application Web Google Apps Script pour sauvegarder automatiquement les balises et les parcours des élèves.</p>
+                    <h3 class="font-extrabold text-gray-900 text-base flex items-center gap-2">☁️ Connexion Google Sheets (Apps Script v4-virtual-gps)</h3>
+                    <p class="text-xs text-gray-600">Collez l'URL de déploiement de votre application Web Google Apps Script pour sauvegarder automatiquement les balises, les scores et le suivi GPS.</p>
 
                     <div class="flex flex-col sm:flex-row gap-2">
                         <input type="url" id="sheets-url-input" value="https://script.google.com/macros/s/AKfycbxmm452V0EcS_U-e8QqIxmw5lTHWnlEQfCn5oK328baPoAsuy8Nf54HF9VYChH9z7pw6A/exec" placeholder="https://script.google.com/macros/s/XXXX/exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono focus:ring-2 focus:ring-forest outline-none">
@@ -837,7 +912,7 @@
                 <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
                     <button onclick="toggleAppsScriptAccordion()" class="w-full px-5 py-4 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors text-left">
                         <div>
-                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script mis à jour (Live GPS, Chat, Courses &amp; Export colonnes)</div>
+                            <div class="font-extrabold text-gray-900 text-sm">📜 Code Google Apps Script mis à jour (v4-virtual-gps : Fin de course, Scores %, Allure &amp; Efficacité)</div>
                             <div class="text-xs text-gray-500">Crée automatiquement les onglets "Balises", "Parcours", "Courses", "Live_GPS" et "Chat_Commandes".</div>
                         </div>
                         <span id="accordion-chevron" class="text-gray-500 font-bold text-lg">▼</span>
@@ -893,44 +968,26 @@
         </div>
     </div>
 
-    <!-- Modale Radar NFC (Lecture ou Écriture) -->
-    <div id="modal-nfc-radar" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-5">
-            <div class="relative w-28 h-28 mx-auto flex items-center justify-center">
-                <div class="absolute inset-0 rounded-full bg-iof/20 nfc-wave"></div>
-                <div class="absolute inset-0 rounded-full bg-iof/20 nfc-wave-delay"></div>
-                <div class="relative w-16 h-16 rounded-full bg-iof text-white text-3xl flex items-center justify-center shadow-lg">📡</div>
-            </div>
-            <div>
-                <h3 id="nfc-radar-title" class="text-lg font-extrabold text-gray-900">Approchez le badge NFC...</h3>
-                <p id="nfc-radar-subtitle" class="text-xs text-gray-500 mt-1">Maintenez le dos du téléphone contre la balise.</p>
-            </div>
-            <button onclick="cancelNfcOperation()" class="w-full py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm">
-                Annuler
-            </button>
-        </div>
-    </div>
-
-    <!-- Modale Saisie Manuelle (Portail Élève — sans mode simulation) -->
+    <!-- Modale Saisie Manuelle (Secours si GPS bloqué en intérieur) -->
     <div id="modal-manual-scan" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-gray-900 text-base">⌨️ Saisie manuelle du code balise</h3>
+                <h3 class="font-extrabold text-gray-900 text-base">⌨️ Validation par code (secours)</h3>
                 <button onclick="closeModal('modal-manual-scan')" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
             </div>
 
             <form onsubmit="submitManualBeaconCode(event)" class="space-y-3">
-                <label class="block text-xs font-bold text-gray-700">Saisissez le code inscrit sur la balise physique :</label>
+                <label class="block text-xs font-bold text-gray-700">Saisissez le code de la balise virtuelle :</label>
                 <div class="flex gap-2">
                     <input type="text" id="manual-code-input" required placeholder="Ex: CO-B01-1001" class="flex-1 px-3 py-2.5 rounded-xl border border-gray-300 font-mono font-bold uppercase text-sm focus:ring-2 focus:ring-forest outline-none">
                     <button type="submit" class="px-4 py-2.5 rounded-xl bg-forest hover:bg-forest-light text-white font-extrabold text-sm">Valider</button>
                 </div>
-                <p class="text-[11px] text-gray-500">Utilisez cette option si votre téléphone ne possède pas de lecteur NFC ou si le badge ne répond pas.</p>
+                <p class="text-[11px] text-gray-500">Utilisez cette option uniquement si votre signal GPS est bloqué (ex: en intérieur).</p>
             </form>
         </div>
     </div>
 
-    <!-- Modale Confirmation générique (remplace confirm()) -->
+    <!-- Modale Confirmation générique -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
             <h3 id="confirm-title" class="text-base font-extrabold text-gray-900">Confirmation</h3>
@@ -960,7 +1017,7 @@
             <!-- Messages rapides élève -->
             <div class="px-3 py-2 bg-white border-t border-gray-100 flex flex-wrap gap-1.5">
                 <button type="button" onclick="sendQuickStudentMsg('💡 Bonjour, je pourrais avoir un indice pour ma balise svp ?')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold">💡 Besoin d'un indice</button>
-                <button type="button" onclick="sendQuickStudentMsg('⚠️ Je suis devant la balise mais le badge NFC ne répond pas.')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-[11px] font-bold">⚠️ NFC ne répond pas</button>
+                <button type="button" onclick="sendQuickStudentMsg('🛰️ Mon signal GPS semble imprécis devant la balise.')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-[11px] font-bold">🛰️ GPS imprécis</button>
                 <button type="button" onclick="sendQuickStudentMsg('🧭 Je suis un peu perdu, pouvez-vous me guider ?')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-[11px] font-bold">🧭 Je suis perdu</button>
             </div>
 
@@ -979,29 +1036,27 @@
            1. CONFIGURATION & ÉTAT GLOBAL
            ============================================================ */
         const STORAGE_KEYS = {
-            BEACONS: 'co_ccm_beacons_v1',
-            CONFIG: 'co_ccm_config_v1',
-            RESULTS: 'co_ccm_results_v2',
-            ACTIVE_RACE: 'co_ccm_active_race_v2',
+            BEACONS: 'co_ccm_beacons_v4_virtual',
+            CONFIG: 'co_ccm_config_v4_virtual',
+            RESULTS: 'co_ccm_results_v4_virtual',
+            ACTIVE_RACE: 'co_ccm_active_race_v4_virtual',
             SHEETS_URL: 'co_ccm_sheets_url_v1',
             TEACHER_USER: 'co_ccm_teacher_user_v2',
             TEACHER_PASS: 'co_ccm_teacher_pass_v2',
             SCALE: 'co_ccm_map_scale_v1',
-            SESSIONS: 'co_ccm_sessions_v1',
+            SESSIONS: 'co_ccm_sessions_v4_virtual',
             LIVE_PARTICIPANTS: 'co_ccm_live_participants_v1',
             CHAT: 'co_ccm_chat_v1',
-            REMOTE_CMDS: 'co_ccm_remote_cmds_v1',
             CUSTOM_MAP: 'co_ccm_custom_map_v1'
         };
 
-        // Plan SVG par défaut (ratio 1000 x 720 fidèle au Plan complet avec T.pdf - Site CCM)
         const DEFAULT_MAP_WIDTH = 1000;
         const DEFAULT_MAP_HEIGHT = 720;
         const DEFAULT_SHEETS_URL = 'https://script.google.com/macros/s/AKfycbxmm452V0EcS_U-e8QqIxmw5lTHWnlEQfCn5oK328baPoAsuy8Nf54HF9VYChH9z7pw6A/exec';
         const DEFAULT_TEACHER_USER = 'edphccmorientation';
         const DEFAULT_TEACHER_PASS = '1548';
 
-        // Emprise géographique du Site CCM (Chaussée de Mont-Saint-Jean / Rue du Bouton d'Or)
+        // Emprise géographique du Site CCM
         const CCM_GPS_BOUNDS = {
             north: 50.6904,
             south: 50.6860,
@@ -1011,27 +1066,24 @@
             centerLng: 4.3894
         };
 
-        // Canal local pour synchro instantanée multi-onglets sur le même appareil
         const liveChannel = (typeof BroadcastChannel !== 'undefined')
-            ? new BroadcastChannel('co_ccm_live_sync_v1')
+            ? new BroadcastChannel('co_ccm_live_sync_v4')
             : null;
 
         let state = {
             mode: 'student',
             teacherUnlocked: false,
-            nfcSupported: ('NDEFReader' in window),
-            simMode: false,
             beacons: [],
             config: {
-                orderMode: 'sequential',
-                beaconCount: 5,
-                minDistance: 0
+                orderMode: 'random',
+                targetDistance: 1000,
+                targetPace: 6.5,
+                validationRadius: 15
             },
             sessions: {},
             activeSessionCode: '',
             liveParticipants: {},
             chatMessages: [],
-            remoteCmds: [],
             selectedLiveStudentId: null,
             stuChatUnread: 0,
             teacherChatUnread: 0,
@@ -1049,7 +1101,6 @@
             sheetsUrl: DEFAULT_SHEETS_URL,
             teacherUser: DEFAULT_TEACHER_USER,
             teacherPass: DEFAULT_TEACHER_PASS,
-            nfcAbortController: null,
             calibratingScale: false,
             calibrationPoints: []
         };
@@ -1067,11 +1118,10 @@
         let satOsmLayer = null;
         let satBeaconLayerGroup = null;
         let satStudentLayerGroup = null;
+        let satLinkLayerGroup = null;
         let isSatelliteView = true;
 
-        // Contexte audio pour bips de validation
         let audioCtx = null;
-        // Action en attente pour la modale confirm()
         let pendingConfirmCallback = null;
 
         /* ============================================================
@@ -1092,6 +1142,10 @@
             return Number.isFinite(n) ? n : null;
         }
 
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
         function formatTime(totalSeconds) {
             const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
             const hrs = Math.floor(s / 3600);
@@ -1099,6 +1153,14 @@
             const secs = s % 60;
             const pad = (n) => String(n).padStart(2, '0');
             return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+        }
+
+        function formatPace(minPerKm) {
+            if (!Number.isFinite(minPerKm) || minPerKm <= 0 || minPerKm > 99) return '—';
+            const totalSec = Math.round(minPerKm * 60);
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            return `${m}:${String(s).padStart(2, '0')}`;
         }
 
         function mapPercentToGps(xPct, yPct) {
@@ -1117,7 +1179,8 @@
             const y = ((CCM_GPS_BOUNDS.north - lat) / (CCM_GPS_BOUNDS.north - CCM_GPS_BOUNDS.south)) * 100;
             return {
                 x: Number(Math.max(0, Math.min(100, x)).toFixed(2)),
-                y: Number(Math.max(0, Math.min(100, y)).toFixed(2))
+                y: Number(Math.max(0, Math.min(100, y)).toFixed(2)),
+                inBounds: x >= -2 && x <= 102 && y >= -2 && y <= 102
             };
         }
 
@@ -1140,12 +1203,10 @@
             const lat2 = parseCoord(toBeacon.lat);
             const lng2 = parseCoord(toBeacon.lng);
 
-            // Priorité au calcul GPS Haversine si les deux points ont des coordonnées valides
             if (lat1 !== null && lng1 !== null && lat2 !== null && lng2 !== null) {
                 return Math.max(0, haversineMeters(lat1, lng1, lat2, lng2));
             }
 
-            // Sinon calcul basé sur la distance sur la carte calibrée (100m)
             const w = state.scale.mapWidth || DEFAULT_MAP_WIDTH;
             const h = state.scale.mapHeight || DEFAULT_MAP_HEIGHT;
             const dxPct = (Number(toBeacon.x) || 0) - (Number(fromBeacon.x) || 0);
@@ -1185,9 +1246,7 @@
                     osc.start(now);
                     osc.stop(now + 0.29);
                 }
-            } catch (err) {
-                // Ignore si audio bloqué par le navigateur
-            }
+            } catch (err) {}
         }
 
         function openModal(id) {
@@ -1217,7 +1276,7 @@
                 div.style.opacity = '0';
                 div.style.transform = 'translateY(8px)';
                 setTimeout(() => div.remove(), 300);
-            }, 3600);
+            }, 3800);
         }
 
         function showConfirm(title, message, onConfirm) {
@@ -1245,17 +1304,13 @@
             document.body.appendChild(temp);
             temp.select();
             let ok = false;
-            try {
-                ok = document.execCommand('copy');
-            } catch (e) {
-                ok = false;
-            }
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
             document.body.removeChild(temp);
             return ok;
         }
 
         /* ============================================================
-           3. SAUVEGARDE / CHARGEMENT LOCALSTORAGE
+           3. SAUVEGARDE / CHARGEMENT & 50 BALISES VIRTUELLES
            ============================================================ */
         function loadStateFromStorage() {
             try {
@@ -1270,23 +1325,17 @@
                 const cfgRaw = localStorage.getItem(STORAGE_KEYS.CONFIG);
                 if (cfgRaw) {
                     const parsed = JSON.parse(cfgRaw);
-                    state.config = Object.assign({ orderMode: 'sequential', beaconCount: 5, minDistance: 0 }, parsed);
+                    state.config = Object.assign({ orderMode: 'random', targetDistance: 1000, targetPace: 6.5, validationRadius: 15 }, parsed);
                 }
 
                 const scaleRaw = localStorage.getItem(STORAGE_KEYS.SCALE);
-                if (scaleRaw) {
-                    state.scale = Object.assign(state.scale, JSON.parse(scaleRaw));
-                }
+                if (scaleRaw) state.scale = Object.assign(state.scale, JSON.parse(scaleRaw));
 
                 const customMap = localStorage.getItem(STORAGE_KEYS.CUSTOM_MAP);
-                if (customMap) {
-                    state.customMapDataUrl = customMap;
-                }
+                if (customMap) state.customMapDataUrl = customMap;
 
                 const beaconsRaw = localStorage.getItem(STORAGE_KEYS.BEACONS);
-                if (beaconsRaw) {
-                    state.beacons = JSON.parse(beaconsRaw);
-                }
+                if (beaconsRaw) state.beacons = JSON.parse(beaconsRaw);
                 if (!Array.isArray(state.beacons) || state.beacons.length === 0) {
                     loadDemoBeacons(false);
                 }
@@ -1342,39 +1391,73 @@
         }
 
         function saveChatMessages() {
-            if (state.chatMessages.length > 250) {
-                state.chatMessages = state.chatMessages.slice(-250);
-            }
+            if (state.chatMessages.length > 250) state.chatMessages = state.chatMessages.slice(-250);
             try { localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(state.chatMessages)); } catch (e) {}
         }
 
         function saveActiveRace() {
             try {
-                if (state.activeRace) {
-                    localStorage.setItem(STORAGE_KEYS.ACTIVE_RACE, JSON.stringify(state.activeRace));
-                } else {
-                    localStorage.removeItem(STORAGE_KEYS.ACTIVE_RACE);
-                }
+                if (state.activeRace) localStorage.setItem(STORAGE_KEYS.ACTIVE_RACE, JSON.stringify(state.activeRace));
+                else localStorage.removeItem(STORAGE_KEYS.ACTIVE_RACE);
             } catch (e) {}
         }
 
+        // Génère 1 Départ + 50 balises virtuelles réparties proprement sur le site CCM (x: 15..88, y: 18..78)
         function loadDemoBeacons(showMessage = true) {
-            const demos = [
-                { id: 'b-demo-start', name: 'Départ CCM', type: 'start', code: 'CO-DEP-0001', desc: 'Rond-point entrée principale (Chaussée de Mont-Saint-Jean)', x: 43.2, y: 73.5 },
-                { id: 'b-demo-1', name: 'B1 - Bâtiment G', type: 'normal', code: 'CO-B01-1001', desc: 'Angle nord-ouest près du parking Rue du Bouton d\'Or', x: 24.8, y: 42.2 },
-                { id: 'b-demo-2', name: 'B2 - Terrains Tennis', type: 'normal', code: 'CO-B02-2002', desc: 'Au sud des courts de tennis, près du bâtiment H', x: 30.8, y: 35.8 },
-                { id: 'b-demo-3', name: 'B3 - Bâtiment K', type: 'normal', code: 'CO-B03-3003', desc: 'Entrée est du bâtiment K face au grand terrain', x: 50.2, y: 27.6 },
-                { id: 'b-demo-4', name: 'B4 - Bâtiment O', type: 'normal', code: 'CO-B04-4004', desc: 'Angle sud-est du bâtiment O près du petit terrain', x: 61.5, y: 54.0 },
-                { id: 'b-demo-5', name: 'B5 - Bâtiment M / S', type: 'normal', code: 'CO-B05-5005', desc: 'Entre les bâtiments M et S le long du Chemin des Roussettes', x: 76.2, y: 49.0 }
-            ].map(b => {
-                const gps = mapPercentToGps(b.x, b.y);
-                return Object.assign({}, b, { lat: gps.lat, lng: gps.lng });
-            });
+            const zones = [
+                'Pelouse Ouest', 'Allée Centrale', 'Bâtiment G', 'Bâtiment F', 'Bâtiment E',
+                'Bâtiment D', 'Bâtiment C', 'Bâtiment B', 'Courts de Tennis', 'Grand Hall I',
+                'Parking Nord', 'Bâtiment K', 'Grand Terrain NE', 'Terrain Moyen', 'Terrain Sud-Est',
+                'Bâtiment J', 'Bâtiment N', 'Bâtiment O', 'Bâtiment A', 'Bâtiment R-Q',
+                'Bâtiment P', 'Bâtiment T', 'Bâtiment M', 'Bâtiment S', 'Terrain Est'
+            ];
 
-            state.beacons = demos;
+            const startGps = mapPercentToGps(43.2, 73.5);
+            const list = [{
+                id: 'b-demo-start',
+                name: 'Départ CCM',
+                type: 'start',
+                code: 'CO-DEP-0001',
+                desc: 'Rond-point entrée principale (Chaussée de Mont-Saint-Jean)',
+                x: 43.2,
+                y: 73.5,
+                lat: startGps.lat,
+                lng: startGps.lng
+            }];
+
+            // Grille équilibrée 10 colonnes x 5 lignes dans x:[15..88], y:[18..78] avec léger décalage organique
+            let idx = 1;
+            const cols = 10;
+            const rows = 5;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const baseX = 16 + (c / (cols - 1)) * 71; // 16 -> 87
+                    const baseY = 19 + (r / (rows - 1)) * 57; // 19 -> 76
+                    const jitterX = (((r * 7 + c * 3) % 5) - 2) * 0.7;
+                    const jitterY = (((r * 5 + c * 11) % 5) - 2) * 0.8;
+                    const x = Number(clamp(baseX + jitterX, 15, 88).toFixed(1));
+                    const y = Number(clamp(baseY + jitterY, 18, 78).toFixed(1));
+                    const gps = mapPercentToGps(x, y);
+                    const num = String(idx).padStart(2, '0');
+                    const zone = zones[(idx - 1) % zones.length];
+                    list.push({
+                        id: `b-demo-${num}`,
+                        name: `B${idx} - ${zone}`,
+                        type: 'normal',
+                        code: `CO-B${num}-${1000 + idx}`,
+                        desc: `Balise virtuelle n°${idx} (${zone})`,
+                        x, y,
+                        lat: gps.lat,
+                        lng: gps.lng
+                    });
+                    idx++;
+                }
+            }
+
+            state.beacons = list;
             saveBeacons();
             if (showMessage) {
-                showToast('Balises de démonstration du site CCM chargées (Départ + 5 balises).', 'success');
+                showToast('Départ + 50 balises virtuelles placés sur la carte du site CCM.', 'success');
             }
         }
 
@@ -1403,14 +1486,11 @@
                 viewStu.classList.remove('hidden');
                 btnStu.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-forest shadow-sm';
                 btnTea.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-emerald-100 hover:text-white';
-                // Désactiver le mode simulation hors de l'espace professeur
-                state.simMode = false;
                 setTimeout(() => {
                     if (studentMapCtrl) studentMapCtrl.reset();
                 }, 60);
                 stopTeacherLivePolling();
             }
-            updateNfcStatusUI();
         }
 
         function requestTeacherMode() {
@@ -1496,12 +1576,8 @@
                     refreshLiveFromCloud(false);
                 }, 80);
             }
-            if (tabName === 'results') {
-                renderResultsTable();
-            }
-            if (tabName === 'sheets') {
-                updatePendingSyncCount();
-            }
+            if (tabName === 'results') renderResultsTable();
+            if (tabName === 'sheets') updatePendingSyncCount();
         }
 
         /* ============================================================
@@ -1510,39 +1586,27 @@
         function buildDefaultCcmSvg() {
             return `
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" width="1000" height="720" style="display:block;background:#ffffff;font-family:Inter,Arial,sans-serif;">
-                <!-- Fond & Zones Boisées / Pelouses -->
                 <rect x="0" y="0" width="1000" height="720" fill="#ffffff"/>
-
-                <!-- Pelouse Ouest (Rue du Bouton d'Or) -->
                 <polygon points="75,152 285,120 265,245 205,270 218,525 182,530 140,340 75,175" fill="#7fc19c" stroke="#1f2937" stroke-width="1"/>
-                <!-- Zone Centrale Nord (Terrains + K + I) -->
                 <polygon points="285,120 572,96 588,36 785,20 825,20 800,100 760,305 715,500 660,645 550,625 460,570 300,565 250,490 255,245" fill="#82c29d" stroke="#1f2937" stroke-width="0.9"/>
-                <!-- Zone Est (au-delà du Chemin des Roussettes) -->
                 <polygon points="795,168 982,188 950,400 845,515 740,515 760,305" fill="#a9d9bc" stroke="#1f2937" stroke-width="0.9"/>
-                <!-- Zone Sud autour de l'accès / rond-point -->
                 <polygon points="222,520 538,572 658,645 658,658 228,582" fill="#82c29d" stroke="#1f2937" stroke-width="0.8"/>
 
-                <!-- Grands Terrains de Sport (Nord-Est) -->
                 <g fill="#a3d8b8" stroke="#1f2937" stroke-width="1">
-                    <!-- Terrain Nord-Est principal -->
                     <rect x="615" y="75" width="135" height="175" transform="rotate(9 682 162)"/>
                     <line x1="600" y1="158" x2="734" y2="179" stroke="#1f2937" stroke-width="0.8"/>
                     <circle cx="667" cy="168" r="18" fill="none"/>
-                    <!-- Terrain Moyen Centre-Est -->
                     <rect x="572" y="138" width="90" height="135" transform="rotate(9 617 205)"/>
                     <line x1="564" y1="200" x2="652" y2="214" stroke="#1f2937" stroke-width="0.8"/>
                     <circle cx="608" cy="207" r="13" fill="none"/>
-                    <!-- Terrain Sud-Est horizontal -->
                     <rect x="624" y="268" width="108" height="68" transform="rotate(9 678 302)"/>
                     <line x1="678" y1="268" x2="668" y2="336" stroke="#1f2937" stroke-width="0.8"/>
                     <circle cx="673" cy="302" r="10" fill="none"/>
-                    <!-- Terrain Extrême Est (droite de M) -->
                     <rect x="832" y="192" width="128" height="82" transform="rotate(9 896 233)"/>
                     <line x1="896" y1="192" x2="884" y2="274" stroke="#1f2937" stroke-width="0.8"/>
                     <circle cx="890" cy="233" r="12" fill="none"/>
                 </g>
 
-                <!-- Courts de Tennis (Nord-Ouest) -->
                 <g fill="#ffffff" stroke="#1f2937" stroke-width="1" transform="translate(292,135) rotate(8)">
                     <rect x="0" y="0" width="60" height="118"/>
                     <rect x="6" y="6" width="22" height="50" fill="#f8fafc"/>
@@ -1555,110 +1619,65 @@
                     <line x1="32" y1="87" x2="54" y2="87"/>
                 </g>
 
-                <!-- Routes Principales (Blanc bordé gris foncé) -->
                 <g fill="#ffffff" stroke="#1f2937" stroke-width="1.3">
-                    <!-- Rue du Bouton d'Or (Gauche) -->
                     <path d="M 10,145 L 55,128 L 175,18 L 196,24 L 68,142 L 122,300 L 172,535 L 154,538 L 92,315 L 42,155 L 10,166 Z"/>
-                    <!-- Chaussée de Mont-Saint-Jean (Bas) -->
                     <path d="M 0,535 Q 250,515 510,568 L 718,655 L 690,670 L 495,595 Q 245,544 0,562 Z"/>
-                    <!-- Chemin des Roussettes (Droite) -->
                     <path d="M 812,18 L 830,18 L 795,215 L 715,435 L 668,645 L 650,640 L 696,430 L 775,205 Z"/>
-                    <!-- Cour / Allée Bâtiments G, F, E, D, C -->
                     <path d="M 222,290 L 340,290 L 340,475 L 222,475 Z"/>
-                    <!-- Allée Nord vers Parking I / K -->
                     <path d="M 205,270 L 430,275 L 545,288 L 560,120 L 450,115 L 435,245 L 210,248 Z"/>
-                    <!-- Allée Centrale entre J/A et N/O -->
                     <path d="M 548,295 L 570,305 L 438,548 L 418,538 Z"/>
-                    <!-- Cour / Parking devant O et T -->
                     <path d="M 555,315 L 725,365 L 675,515 L 505,465 Z"/>
-                    <!-- Cour Parking près de B & C -->
                     <path d="M 290,460 L 395,460 L 395,540 L 290,540 Z"/>
-                    <!-- Allée vers M / S -->
                     <path d="M 780,175 L 822,180 L 772,465 L 728,458 Z"/>
-                    <!-- Allée courbée rond-point -->
                     <circle cx="430" cy="528" r="42" fill="#82c29d"/>
                     <circle cx="430" cy="528" r="30" fill="#ffffff"/>
                     <rect x="415" y="514" width="30" height="28" fill="#82c29d" rx="2"/>
                     <rect x="421" y="520" width="18" height="16" fill="#ffffff" rx="2"/>
                 </g>
 
-                <!-- Terrain Central & Basket (au centre) -->
                 <g transform="translate(382,360) rotate(28)">
                     <rect x="-26" y="-42" width="76" height="96" rx="24" fill="#a8dab9" stroke="#1f2937" stroke-width="1"/>
                     <rect x="-12" y="-28" width="48" height="68" fill="#a3d8b8" stroke="#1f2937" stroke-width="0.9"/>
                     <line x1="-12" y1="6" x2="36" y2="6" stroke="#1f2937" stroke-width="0.8"/>
                     <circle cx="12" cy="6" r="8" fill="none" stroke="#1f2937" stroke-width="0.8"/>
                 </g>
-                <!-- Petit terrain basket sud-ouest central -->
                 <rect x="392" y="428" width="28" height="46" transform="rotate(28 406 451)" fill="#ffffff" stroke="#1f2937" stroke-width="0.9"/>
-                <!-- Petit terrain sport est de O -->
                 <rect x="665" y="365" width="34" height="20" transform="rotate(28 682 375)" fill="#a8dab9" stroke="#1f2937" stroke-width="0.8"/>
 
-                <!-- Bâtiments (Gris Foncé) -->
                 <g fill="#6d7074" stroke="#1f2937" stroke-width="1.2">
-                    <!-- G -->
                     <rect x="220" y="295" width="58" height="22"/>
-                    <!-- F -->
                     <rect x="278" y="320" width="60" height="22"/>
-                    <!-- E -->
                     <rect x="282" y="352" width="42" height="58"/>
                     <rect x="322" y="368" width="14" height="26"/>
-                    <!-- D -->
                     <rect x="282" y="424" width="62" height="19"/>
-                    <!-- C -->
                     <rect x="270" y="465" width="28" height="72" transform="rotate(4 284 501)"/>
-                    <!-- B -->
                     <rect x="312" y="476" width="38" height="32" transform="rotate(-6 331 492)"/>
-                    <!-- H -->
                     <rect x="300" y="248" width="26" height="18" transform="rotate(9 313 257)"/>
-                    <!-- I (Grand Hall Sportif) -->
                     <rect x="352" y="156" width="84" height="106" transform="rotate(9 394 209)"/>
-                    <!-- K -->
                     <rect x="478" y="138" width="36" height="132" transform="rotate(9 496 204)"/>
-                    <!-- J -->
                     <polygon points="418,298 504,344 492,366 406,320"/>
-                    <!-- N -->
                     <polygon points="546,326 604,368 594,380 536,338"/>
-                    <!-- O -->
                     <polygon points="592,350 644,388 614,432 562,394"/>
-                    <!-- A -->
                     <polygon points="462,462 496,492 480,510 446,480"/>
-                    <!-- R-Q -->
                     <polygon points="502,510 538,542 522,560 486,528"/>
-                    <!-- P -->
                     <polygon points="544,484 576,512 564,528 532,500"/>
-                    <!-- T -->
                     <polygon points="642,442 688,476 622,566 576,532"/>
                     <polygon points="618,482 642,500 622,526 598,508"/>
-                    <!-- M -->
                     <rect x="762" y="280" width="24" height="68" transform="rotate(14 774 314)"/>
-                    <!-- S -->
                     <rect x="752" y="388" width="24" height="54"/>
                 </g>
 
-                <!-- Étiquettes des Bâtiments -->
                 <g fill="#ffffff" font-size="11" font-weight="800" text-anchor="middle" dominant-baseline="central">
-                    <text x="249" y="306">G</text>
-                    <text x="308" y="331">F</text>
-                    <text x="303" y="381">E</text>
-                    <text x="313" y="434">D</text>
-                    <text x="284" y="502">C</text>
-                    <text x="331" y="492">B</text>
-                    <text x="313" y="257" font-size="9">H</text>
-                    <text x="394" y="210" font-size="14">I</text>
-                    <text x="496" y="204" font-size="12">K</text>
-                    <text x="456" y="332">J</text>
-                    <text x="571" y="353" font-size="9">N</text>
-                    <text x="603" y="391" font-size="12">O</text>
-                    <text x="472" y="486">A</text>
-                    <text x="512" y="535" font-size="9">R-Q</text>
-                    <text x="554" y="506" font-size="10">P</text>
-                    <text x="632" y="504" font-size="13">T</text>
-                    <text x="774" y="314">M</text>
-                    <text x="764" y="415">S</text>
+                    <text x="249" y="306">G</text><text x="308" y="331">F</text><text x="303" y="381">E</text>
+                    <text x="313" y="434">D</text><text x="284" y="502">C</text><text x="331" y="492">B</text>
+                    <text x="313" y="257" font-size="9">H</text><text x="394" y="210" font-size="14">I</text>
+                    <text x="496" y="204" font-size="12">K</text><text x="456" y="332">J</text>
+                    <text x="571" y="353" font-size="9">N</text><text x="603" y="391" font-size="12">O</text>
+                    <text x="472" y="486">A</text><text x="512" y="535" font-size="9">R-Q</text>
+                    <text x="554" y="506" font-size="10">P</text><text x="632" y="504" font-size="13">T</text>
+                    <text x="774" y="314">M</text><text x="764" y="415">S</text>
                 </g>
 
-                <!-- Symboles Parkings (P) -->
                 <g font-weight="900" text-anchor="middle" dominant-baseline="central">
                     <circle cx="235" cy="238" r="10" fill="#ffffff"/><text x="235" y="238" fill="#0044a8" font-size="12">P</text>
                     <circle cx="370" cy="482" r="10" fill="#ffffff"/><text x="370" y="482" fill="#0044a8" font-size="12">P</text>
@@ -1671,18 +1690,15 @@
                     <circle cx="802" cy="222" r="13" fill="#ffffff"/><text x="802" y="222" fill="#0044a8" font-size="16">P</text>
                 </g>
 
-                <!-- Panneaux Sens Interdit -->
                 <g>
                     <circle cx="546" cy="316" r="7" fill="#e11d48"/><rect x="541" y="314.5" width="10" height="3" fill="#ffffff"/>
                     <circle cx="672" cy="396" r="7" fill="#e11d48"/><rect x="667" y="394.5" width="10" height="3" fill="#ffffff"/>
                 </g>
 
-                <!-- Noms des Rues -->
                 <text x="108" y="365" fill="#111827" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(77 108 365)">Rue du Bouton d'Or</text>
                 <text x="415" y="592" fill="#111827" font-size="16" font-weight="700" text-anchor="middle" transform="rotate(11 415 592)">Chaussée de Mont-Saint-Jean</text>
                 <text x="716" y="555" fill="#111827" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(-76 716 555)">Chemin des Roussettes</text>
 
-                <!-- Échelle Graphique 0 - 100m (150px = 15.0% largeur) -->
                 <g transform="translate(18, 636)">
                     <rect x="0" y="16" width="150" height="5" fill="#ffffff" stroke="#111827" stroke-width="1"/>
                     <rect x="0" y="16" width="30" height="5" fill="#111827"/>
@@ -1692,7 +1708,6 @@
                     <text x="150" y="11" fill="#111827" font-size="10" font-weight="700" text-anchor="end">100m</text>
                 </g>
 
-                <!-- Cartouche Titre -->
                 <g transform="translate(740, 668)">
                     <text x="242" y="16" fill="#111827" font-size="17" font-weight="900" text-anchor="end">ACCES SITE CCM</text>
                     <text x="242" y="38" fill="#111827" font-size="16" font-weight="800" text-anchor="end">EMPLACEMENTS PARKINGS</text>
@@ -1808,7 +1823,6 @@
                 };
             }
 
-            // Événements souris
             viewport.addEventListener('mousedown', (e) => {
                 if (e.button !== 0) return;
                 isDragging = true;
@@ -1845,7 +1859,6 @@
                 zoomBy(factor, e.clientX - rect.left, e.clientY - rect.top);
             }, { passive: false });
 
-            // Événements tactiles (pan + pinch zoom + tap)
             viewport.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     isDragging = true;
@@ -1946,13 +1959,12 @@
                 const shortLabel = escapeHtml((b.name || '?').split(' ')[0].slice(0, 6));
                 html += `
                 <button type="button" onclick="editBeacon('${escapeHtml(b.id)}')" title="${escapeHtml(b.name)}"
-                    style="position:absolute;left:${Number(b.x)}%;top:${Number(b.y)}%;transform:translate(-50%,-50%);pointer-events:auto;width:16px;height:16px;border-radius:9999px;background:${bg};border:2px solid #ffffff;${ring}cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:${isSelected ? 20 : 10};">
-                    <span style="width:4px;height:4px;border-radius:9999px;background:#ffffff;display:block;"></span>
-                    <span style="position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.86);color:#ffffff;font-size:8px;font-weight:800;padding:0 3px;border-radius:3px;white-space:nowrap;line-height:1.25;">${shortLabel}</span>
+                    style="position:absolute;left:${Number(b.x)}%;top:${Number(b.y)}%;transform:translate(-50%,-50%);pointer-events:auto;width:14px;height:14px;border-radius:9999px;background:${bg};border:1.5px solid #ffffff;${ring}cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:${isSelected ? 20 : 10};">
+                    <span style="width:3px;height:3px;border-radius:9999px;background:#ffffff;display:block;"></span>
+                    <span style="position:absolute;top:15px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.82);color:#ffffff;font-size:7px;font-weight:800;padding:0 2px;border-radius:2px;white-space:nowrap;line-height:1.2;">${shortLabel}</span>
                 </button>`;
             });
 
-            // Viseur précis pour nouvelle balise ou déplacement en cours
             if (Number.isFinite(formX) && Number.isFinite(formY) && !editingId) {
                 html += `
                 <div style="position:absolute;left:${formX}%;top:${formY}%;transform:translate(-50%,-50%);pointer-events:none;z-index:25;">
@@ -1962,7 +1974,6 @@
                 </div>`;
             }
 
-            // Points de calibration 100m
             if (state.calibratingScale && state.calibrationPoints.length > 0) {
                 state.calibrationPoints.forEach((pt, idx) => {
                     html += `
@@ -1985,7 +1996,6 @@
             const prev = getPreviousBeaconForRace();
             let html = '';
 
-            // Tracé pointillé discret depuis le départ / balise précédente vers la cible
             if (prev && target) {
                 const w = state.scale.mapWidth || DEFAULT_MAP_WIDTH;
                 const h = state.scale.mapHeight || DEFAULT_MAP_HEIGHT;
@@ -1997,7 +2007,6 @@
                 </svg>`;
             }
 
-            // Balise précédente / Départ (discret)
             if (prev) {
                 const isStart = prev.type === 'start' && race.splits.length === 0;
                 html += isStart
@@ -2007,14 +2016,24 @@
                     : `<div style="position:absolute;left:${Number(prev.x)}%;top:${Number(prev.y)}%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:9999px;background:#1b4332;border:2px solid #ffffff;box-shadow:0 1px 3px rgba(0,0,0,0.4);"></div>`;
             }
 
-            // Balise cible uniquement (cercle IOF fin 24px + point central 4px)
             if (target) {
                 const label = escapeHtml((target.name || '?').split(' ')[0].slice(0, 8));
                 html += `
-                <div class="iof-target-pulse" style="position:absolute;left:${Number(target.x)}%;top:${Number(target.y)}%;transform:translate(-50%,-50%);width:24px;height:24px;border-radius:9999px;border:2.5px solid #d90429;background:transparent;display:flex;align-items:center;justify-content:center;z-index:15;">
+                <div class="iof-target-pulse" style="position:absolute;left:${Number(target.x)}%;top:${Number(target.y)}%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:9999px;border:2.5px solid #d90429;background:transparent;display:flex;align-items:center;justify-content:center;z-index:15;">
                     <span style="width:4px;height:4px;border-radius:9999px;background:#d90429;display:block;"></span>
-                    <span style="position:absolute;top:27px;left:50%;transform:translateX(-50%);background:#d90429;color:#ffffff;font-size:9px;font-weight:900;padding:0 4px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.35);">${label}</span>
+                    <span style="position:absolute;top:29px;left:50%;transform:translateX(-50%);background:#d90429;color:#ffffff;font-size:9px;font-weight:900;padding:0 4px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.35);">${label}</span>
                 </div>`;
+            }
+
+            // Point GPS temps réel de l'élève (bleu pulsant)
+            const sLat = parseCoord(race.lastLat);
+            const sLng = parseCoord(race.lastLng);
+            if (sLat !== null && sLng !== null) {
+                const pt = gpsToMapPercent(sLat, sLng);
+                if (pt.inBounds) {
+                    html += `
+                    <div class="student-gps-pulse" style="position:absolute;left:${pt.x}%;top:${pt.y}%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:9999px;background:#2563eb;border:2px solid #ffffff;box-shadow:0 1px 5px rgba(0,0,0,0.5);z-index:20;"></div>`;
+                }
             }
 
             studentMapCtrl.updateMarkers(html);
@@ -2040,7 +2059,7 @@
                     }
                     state.calibratingScale = false;
                     state.calibrationPoints = [];
-                    document.getElementById('teacher-map-hint').textContent = 'Cliquez sur la carte pour placer ou déplacer une balise.';
+                    document.getElementById('teacher-map-hint').textContent = 'Cliquez sur la carte pour placer ou déplacer une balise virtuelle.';
                     renderTeacherMapMarkers();
                 } else {
                     showToast('Point 1 posé ! Cliquez maintenant sur la fin du segment de 100m.', 'info');
@@ -2048,17 +2067,12 @@
                 return;
             }
 
-            // Placer / déplacer la balise en cours d'édition
             document.getElementById('b-x').value = xPct;
             document.getElementById('b-y').value = yPct;
             document.getElementById('b-coords-display').textContent = `${xPct.toFixed(1)}% / ${yPct.toFixed(1)}%`;
 
-            // Si aucun code n'est encore rempli, en générer un
-            if (!document.getElementById('b-code').value.trim()) {
-                generateRandomBeaconCode();
-            }
+            if (!document.getElementById('b-code').value.trim()) generateRandomBeaconCode();
 
-            // Mettre à jour aussi le champ GPS si vide
             if (!document.getElementById('b-lat').value && !document.getElementById('b-lng').value) {
                 const gps = mapPercentToGps(xPct, yPct);
                 document.getElementById('b-lat').value = gps.lat;
@@ -2066,7 +2080,6 @@
                 document.getElementById('b-gps-display').textContent = `GPS (Plan) : ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`;
             }
 
-            // Si on modifie une balise existante, déplacer sa preview
             const editingId = document.getElementById('b-id').value;
             if (editingId) {
                 const existing = state.beacons.find(b => b.id === editingId);
@@ -2099,7 +2112,7 @@
             document.getElementById('b-lng').value = '';
             document.getElementById('b-coords-display').textContent = 'Cliquez sur la carte';
             document.getElementById('b-gps-display').textContent = 'GPS : Non capturé';
-            document.getElementById('beacon-form-title').textContent = '➕ Nouvelle balise';
+            document.getElementById('beacon-form-title').textContent = '➕ Nouvelle balise virtuelle';
             document.getElementById('btn-delete-beacon').classList.add('hidden');
             renderTeacherMapMarkers();
         }
@@ -2153,10 +2166,9 @@
                 lng = autoGps.lng;
             }
 
-            // Vérifier doublon de code NFC
             const duplicate = state.beacons.find(b => b.code === code && b.id !== id);
             if (duplicate) {
-                showToast(`Ce code NFC est déjà utilisé par "${duplicate.name}".`, 'error');
+                showToast(`Ce code est déjà utilisé par "${duplicate.name}".`, 'error');
                 return;
             }
 
@@ -2208,7 +2220,7 @@
             count.textContent = state.beacons.length;
 
             if (state.beacons.length === 0) {
-                list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Aucune balise. Cliquez sur la carte ou chargez la démo.</p>';
+                list.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Aucune balise. Cliquez sur la carte ou chargez la démo (50).</p>';
                 return;
             }
 
@@ -2270,7 +2282,7 @@
 
             if (isFallback) {
                 document.getElementById('b-gps-display').textContent = `GPS (Plan CCM) : ${fixedLat.toFixed(5)}, ${fixedLng.toFixed(5)}`;
-                showToast('Géolocalisation bloquée ici : coordonnées GPS du site CCM calculées depuis le plan.', 'warning');
+                showToast('Géolocalisation bloquée : coordonnées GPS calculées depuis le plan.', 'warning');
             } else {
                 const accText = accuracy ? ` (±${Math.round(accuracy)}m)` : '';
                 document.getElementById('b-gps-display').textContent = `GPS${accText} : ${fixedLat.toFixed(5)}, ${fixedLng.toFixed(5)}`;
@@ -2283,10 +2295,7 @@
                 if (existing) {
                     existing.lat = fixedLat;
                     existing.lng = fixedLng;
-                    if (!isFallback) {
-                        existing.x = pt.x;
-                        existing.y = pt.y;
-                    }
+                    if (!isFallback) { existing.x = pt.x; existing.y = pt.y; }
                 }
             }
             renderTeacherMapMarkers();
@@ -2301,17 +2310,11 @@
                 label.textContent = 'Capturer GPS';
                 const x = parseFloat(document.getElementById('b-x').value);
                 const y = parseFloat(document.getElementById('b-y').value);
-                const chosenX = Number.isFinite(x) ? x : 50;
-                const chosenY = Number.isFinite(y) ? y : 50;
-                const gps = mapPercentToGps(chosenX, chosenY);
+                const gps = mapPercentToGps(Number.isFinite(x) ? x : 50, Number.isFinite(y) ? y : 50);
                 applyCapturedBeaconGPS(gps.lat, gps.lng, null, true);
             };
 
-            if (!navigator.geolocation) {
-                fallbackFromPlan();
-                return;
-            }
-
+            if (!navigator.geolocation) { fallbackFromPlan(); return; }
             btn.disabled = true;
             label.textContent = 'Localisation...';
 
@@ -2322,7 +2325,6 @@
                     applyCapturedBeaconGPS(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
                 },
                 () => {
-                    // Seconde tentative précision standard (Wi-Fi / réseau)
                     navigator.geolocation.getCurrentPosition(
                         (pos2) => {
                             btn.disabled = false;
@@ -2338,136 +2340,8 @@
         }
 
         /* ============================================================
-           7. WEB NFC (PROFESSEUR & ÉLÈVE)
+           7. VALIDATION DE SECOURS PAR CODE
            ============================================================ */
-        function updateNfcStatusUI() {
-            const dot = document.getElementById('nfc-dot');
-            const text = document.getElementById('nfc-status-text');
-            const simLabel = document.getElementById('sim-toggle-label');
-            const simBtn = document.getElementById('btn-toggle-sim');
-
-            if (state.nfcSupported) {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                text.textContent = 'Web NFC Actif';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-                text.textContent = 'NFC indisponible (Saisie manuelle)';
-            }
-
-            // Aucun mode simulation visible sur le portail élève
-            if (state.mode !== 'teacher') {
-                simBtn.classList.add('hidden');
-                simBtn.classList.remove('flex');
-                return;
-            }
-
-            simBtn.classList.remove('hidden');
-            simBtn.classList.add('flex');
-            if (state.simMode) {
-                simLabel.textContent = 'Test NFC: ON';
-                simBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30';
-            } else {
-                simLabel.textContent = 'Test NFC: OFF';
-                simBtn.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all bg-emerald-900/60 border-emerald-600 text-emerald-200 hover:bg-emerald-800';
-            }
-        }
-
-        function toggleSimulationMode() {
-            if (state.mode !== 'teacher') return;
-            state.simMode = !state.simMode;
-            updateNfcStatusUI();
-            showToast(state.simMode ? 'Mode test encodage NFC activé (Espace Professeur).' : 'Mode NFC réel activé.', 'info');
-        }
-
-        function cancelNfcOperation() {
-            if (state.nfcAbortController) {
-                try { state.nfcAbortController.abort(); } catch (e) {}
-                state.nfcAbortController = null;
-            }
-            closeModal('modal-nfc-radar');
-        }
-
-        async function encodeTeacherNfcTag() {
-            let code = document.getElementById('b-code').value.trim().toUpperCase();
-            if (!code) {
-                generateRandomBeaconCode();
-                code = document.getElementById('b-code').value.trim().toUpperCase();
-            }
-            const name = document.getElementById('b-name').value.trim() || 'Balise';
-            const lat = parseCoord(document.getElementById('b-lat').value);
-            const lng = parseCoord(document.getElementById('b-lng').value);
-            const payload = `${code}|${name}|${lat !== null && lng !== null ? `${lat},${lng}` : ''}`;
-
-            if (state.simMode || !state.nfcSupported) {
-                showToast(`📡 [Test Prof] Badge NFC simulé avec succès : ${code}`, 'success');
-                return;
-            }
-
-            try {
-                state.nfcAbortController = new AbortController();
-                openModal('modal-nfc-radar');
-                document.getElementById('nfc-radar-title').textContent = 'Encodage du badge NFC...';
-                document.getElementById('nfc-radar-subtitle').textContent = `Approchez le badge pour écrire "${code}"`;
-
-                const ndef = new NDEFReader();
-                await ndef.write({
-                    records: [{ recordType: 'text', data: payload, lang: 'fr' }]
-                }, { signal: state.nfcAbortController.signal });
-
-                cancelNfcOperation();
-                playValidationBeep(true);
-                showToast(`✅ Badge NFC encodé avec succès (${code}) !`, 'success');
-            } catch (err) {
-                closeModal('modal-nfc-radar');
-                if (err.name !== 'AbortError') {
-                    showToast(`Erreur écriture NFC : ${err.message || err}. Utilisez le bouton "Test NFC" pour tester sur PC.`, 'error');
-                }
-            }
-        }
-
-        async function startStudentNfcScan() {
-            if (!state.activeRace) return;
-            if (!state.nfcSupported) {
-                showToast('Lecteur NFC non détecté sur cet appareil. Saisissez le code de la balise.', 'info');
-                openManualOrSimScanModal();
-                return;
-            }
-
-            try {
-                state.nfcAbortController = new AbortController();
-                openModal('modal-nfc-radar');
-                document.getElementById('nfc-radar-title').textContent = 'Approchez la balise NFC...';
-                document.getElementById('nfc-radar-subtitle').textContent = 'Maintenez le téléphone contre le badge pour valider.';
-
-                const ndef = new NDEFReader();
-                await ndef.scan({ signal: state.nfcAbortController.signal });
-
-                ndef.onreading = (event) => {
-                    let scannedText = '';
-                    for (const record of event.message.records) {
-                        if (record.recordType === 'text') {
-                            const decoder = new TextDecoder(record.encoding || 'utf-8');
-                            scannedText = decoder.decode(record.data).trim();
-                            break;
-                        }
-                    }
-                    const cleanCode = (scannedText.split('|')[0] || event.serialNumber || '').trim().toUpperCase();
-                    cancelNfcOperation();
-                    validateScannedCode(cleanCode);
-                };
-
-                ndef.onreadingerror = () => {
-                    showToast('Lecture NFC impossible, réessayez ou saisissez le code manuellement.', 'warning');
-                };
-            } catch (err) {
-                closeModal('modal-nfc-radar');
-                if (err.name !== 'AbortError') {
-                    showToast(`Erreur NFC : ${err.message || err}. Utilisez la saisie manuelle.`, 'error');
-                    openManualOrSimScanModal();
-                }
-            }
-        }
-
         function openManualOrSimScanModal() {
             document.getElementById('manual-code-input').value = '';
             openModal('modal-manual-scan');
@@ -2478,11 +2352,11 @@
             e.preventDefault();
             const code = document.getElementById('manual-code-input').value.trim().toUpperCase();
             closeModal('modal-manual-scan');
-            validateScannedCode(code);
+            validateBeacon(code, false, 'code');
         }
 
         /* ============================================================
-           8. PARCOURS ÉLÈVE & VALIDATION
+           8. PARCOURS ÉLÈVE, AUTO-VALIDATION GPS & SCORE %
            ============================================================ */
         function onStudentRaceCodeInput() {
             updateRacePreviewInfo();
@@ -2491,13 +2365,15 @@
         function getSessionOrDefaultObjectives(raceCode) {
             const code = String(raceCode || '').trim().toUpperCase();
             const sess = code ? state.sessions[code] : null;
-            const availableNormals = state.beacons.filter(b => b.type !== 'start' && b.type !== 'finish');
-            const poolCount = availableNormals.length > 0 ? availableNormals.length : state.beacons.length;
-            const minBeaconsRaw = sess ? Number(sess.minBeacons) : Number(state.config.beaconCount);
-            const minDistance = sess ? Number(sess.minDistance || 0) : Number(state.config.minDistance || 0);
-            const orderMode = sess ? (sess.orderMode || 'random') : (state.config.orderMode || 'sequential');
-            const minBeacons = Math.max(1, Math.min(Math.max(1, poolCount), Number.isFinite(minBeaconsRaw) ? minBeaconsRaw : 5));
-            return { minBeacons, minDistance, orderMode, sess };
+            const targetDistance = sess && Number(sess.targetDistance) > 0
+                ? Number(sess.targetDistance)
+                : (Number(state.config.targetDistance) || 1000);
+            const targetPace = sess && Number(sess.targetPace) > 0
+                ? Number(sess.targetPace)
+                : (Number(state.config.targetPace) || 6.5);
+            const orderMode = sess ? (sess.orderMode || 'random') : (state.config.orderMode || 'random');
+            const validationRadius = Math.max(5, Number(state.config.validationRadius) || 15);
+            return { targetDistance, targetPace, orderMode, validationRadius, sess };
         }
 
         function updateRacePreviewInfo() {
@@ -2505,9 +2381,7 @@
             if (!el) return;
             const code = document.getElementById('stu-race-code')?.value || '';
             const obj = getSessionOrDefaultObjectives(code);
-            let txt = `${obj.minBeacons} balise${obj.minBeacons > 1 ? 's' : ''}`;
-            if (obj.minDistance > 0) txt += ` • min. ${obj.minDistance} m`;
-            el.textContent = txt;
+            el.textContent = `${obj.targetDistance} m • ${obj.targetPace} min/km`;
         }
 
         function shuffleArray(arr) {
@@ -2517,6 +2391,27 @@
                 [copy[i], copy[j]] = [copy[j], copy[i]];
             }
             return copy;
+        }
+
+        // Génère automatiquement une séquence de balises jusqu'à atteindre la distance idéale souhaitée
+        function generateSequenceForDistance(targetDistance, orderMode, startBeacon) {
+            const normalBeacons = state.beacons.filter(b => b.type !== 'start' && b.type !== 'finish');
+            const pool = normalBeacons.length > 0 ? normalBeacons : state.beacons;
+            const orderedPool = orderMode === 'random' ? shuffleArray(pool) : pool.slice();
+            const sequence = [];
+            let cumulativeIdeal = 0;
+            let prev = startBeacon || null;
+
+            for (let i = 0; i < orderedPool.length; i++) {
+                const b = orderedPool[i];
+                const leg = prev ? calculateDistanceMeters(prev, b) : 0;
+                sequence.push(b.id);
+                cumulativeIdeal += leg;
+                prev = b;
+                if (cumulativeIdeal >= targetDistance && sequence.length >= 2) break;
+            }
+            if (sequence.length === 0 && pool.length > 0) sequence.push(pool[0].id);
+            return { sequence, estimatedIdealDistance: cumulativeIdeal };
         }
 
         function startStudentRace(e) {
@@ -2531,18 +2426,14 @@
                 showToast('Veuillez remplir tous les champs obligatoires.', 'warning');
                 return;
             }
-
             if (state.beacons.length === 0) {
                 showToast('Aucune balise configurée. Demandez à votre professeur.', 'error');
                 return;
             }
 
             const obj = getSessionOrDefaultObjectives(raceCode);
-            const normalBeacons = state.beacons.filter(b => b.type !== 'start' && b.type !== 'finish');
-            const pool = normalBeacons.length > 0 ? normalBeacons : state.beacons;
-            const orderedPool = obj.orderMode === 'random' ? shuffleArray(pool) : pool.slice();
-            const sequence = orderedPool.slice(0, obj.minBeacons).map(b => b.id);
             const startBeacon = state.beacons.find(b => b.type === 'start') || null;
+            const { sequence } = generateSequenceForDistance(obj.targetDistance, obj.orderMode, startBeacon);
             const now = Date.now();
 
             state.activeRace = {
@@ -2555,13 +2446,20 @@
                 sequence,
                 currentIndex: 0,
                 startBeaconId: startBeacon ? startBeacon.id : null,
-                minDistance: obj.minDistance,
+                targetDistance: obj.targetDistance,
+                targetPace: obj.targetPace,
+                validationRadius: obj.validationRadius,
                 startTime: now,
                 lastSplitTime: now,
-                totalDistance: 0,
+                actualGpsDistance: 0,
+                actualGpsDistForLeg: 0,
+                idealDistanceTotal: 0,
                 splits: [],
                 lastLat: startBeacon ? parseCoord(startBeacon.lat) : CCM_GPS_BOUNDS.centerLat,
                 lastLng: startBeacon ? parseCoord(startBeacon.lng) : CCM_GPS_BOUNDS.centerLng,
+                lastGpsTrackLat: null,
+                lastGpsTrackLng: null,
+                distToTarget: null,
                 processedCmdIds: []
             };
 
@@ -2569,7 +2467,7 @@
             updateStudentChatBadge();
             saveActiveRace();
             enterActiveRaceUI();
-            showToast(`Bonne course ${firstName} ! Trouvez votre première balise.`, 'success');
+            showToast(`Bonne course ${firstName} ! Objectif : ${obj.targetDistance} m à ${obj.targetPace} min/km.`, 'success');
         }
 
         function enterActiveRaceUI() {
@@ -2581,8 +2479,10 @@
 
             document.getElementById('race-stu-identity').textContent = `${r.firstName} ${r.lastName} (${r.stuClass})`;
             document.getElementById('race-code-pill').textContent = r.raceCode;
+            document.getElementById('radar-radius-pill').textContent = `Validation auto < ${r.validationRadius || 15} m`;
 
             updateActiveRaceDisplay();
+            updateGpsRadarUI(r.distToTarget);
             startRaceTimer();
             startStudentLiveTracking();
             setTimeout(() => {
@@ -2608,9 +2508,7 @@
                 const lastId = r.splits[r.splits.length - 1].beaconId;
                 return state.beacons.find(b => b.id === lastId) || null;
             }
-            if (r.startBeaconId) {
-                return state.beacons.find(b => b.id === r.startBeaconId) || null;
-            }
+            if (r.startBeaconId) return state.beacons.find(b => b.id === r.startBeaconId) || null;
             return null;
         }
 
@@ -2621,31 +2519,59 @@
             const stepNum = Math.min(r.currentIndex + 1, r.sequence.length);
 
             document.getElementById('race-progress-badge').textContent = `Balise ${stepNum} / ${r.sequence.length}`;
-            document.getElementById('race-distance').textContent = `${r.totalDistance} m`;
-
-            const goalEl = document.getElementById('race-distance-goal');
-            if (r.minDistance > 0 && r.totalDistance < r.minDistance) {
-                goalEl.textContent = `Obj. ${r.minDistance} m`;
-                goalEl.classList.remove('hidden');
-            } else {
-                goalEl.classList.add('hidden');
-            }
+            document.getElementById('race-distance').textContent = `${Math.round(r.actualGpsDistance || 0)} m`;
+            document.getElementById('race-distance-goal').textContent = `Obj. ${r.targetDistance || 1000} m`;
 
             if (target) {
                 document.getElementById('target-beacon-num').textContent = (target.name || `B${stepNum}`).split(' ')[0].slice(0, 3);
                 document.getElementById('target-beacon-name').textContent = target.name || `Balise ${stepNum}`;
-                document.getElementById('target-beacon-desc').textContent = target.desc || 'Repérez le cercle rouge sur la carte.';
+                document.getElementById('target-beacon-desc').textContent = target.desc || 'Approchez-vous du cercle rouge pour valider automatiquement.';
             }
 
             renderStudentMapMarkers();
             updateTimerDisplay();
         }
 
+        function updateGpsRadarUI(distMeters) {
+            const r = state.activeRace;
+            if (!r) return;
+            const radius = r.validationRadius || 15;
+            const distText = document.getElementById('radar-dist-text');
+            const dot = document.getElementById('radar-pulse-dot');
+            const fill = document.getElementById('radar-progress-fill');
+            const bar = document.getElementById('gps-radar-bar');
+
+            if (distMeters === null || !Number.isFinite(distMeters)) {
+                distText.textContent = 'Recherche du signal GPS...';
+                dot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0';
+                fill.style.width = '10%';
+                fill.className = 'h-full rounded-full bg-amber-400 transition-all duration-500';
+                bar.className = 'sm:col-span-8 p-3.5 rounded-2xl bg-slate-900 text-white shadow-lg border border-slate-700 flex flex-col justify-center gap-1.5';
+                return;
+            }
+
+            distText.textContent = `À ${Math.round(distMeters)} m de la balise`;
+            const pct = clamp(100 - ((distMeters - radius) / 150) * 100, 8, 100);
+            fill.style.width = `${Math.round(pct)}%`;
+
+            if (distMeters <= radius * 2) {
+                dot.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0';
+                fill.className = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
+                bar.className = 'sm:col-span-8 p-3.5 rounded-2xl bg-emerald-950 text-white shadow-lg border-2 border-emerald-400 flex flex-col justify-center gap-1.5';
+            } else if (distMeters <= 60) {
+                dot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0';
+                fill.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
+                bar.className = 'sm:col-span-8 p-3.5 rounded-2xl bg-slate-900 text-white shadow-lg border border-amber-400/60 flex flex-col justify-center gap-1.5';
+            } else {
+                dot.className = 'w-3 h-3 rounded-full bg-sky-400 animate-pulse shrink-0';
+                fill.className = 'h-full rounded-full bg-sky-400 transition-all duration-300';
+                bar.className = 'sm:col-span-8 p-3.5 rounded-2xl bg-slate-900 text-white shadow-lg border border-slate-700 flex flex-col justify-center gap-1.5';
+            }
+        }
+
         function centerStudentMapOnTarget() {
             const target = getCurrentTargetBeacon();
-            if (studentMapCtrl && target) {
-                studentMapCtrl.focusPercent(target.x, target.y, 1.8);
-            }
+            if (studentMapCtrl && target) studentMapCtrl.focusPercent(target.x, target.y, 1.8);
         }
 
         function startRaceTimer() {
@@ -2664,84 +2590,92 @@
         function updateTimerDisplay() {
             if (!state.activeRace) return;
             const now = Date.now();
-            const totalSec = Math.floor((now - state.activeRace.startTime) / 1000);
-            const splitSec = Math.floor((now - state.activeRace.lastSplitTime) / 1000);
-            document.getElementById('timer-total').textContent = formatTime(totalSec);
-            document.getElementById('timer-split').textContent = formatTime(splitSec);
+            document.getElementById('timer-total').textContent = formatTime(Math.floor((now - state.activeRace.startTime) / 1000));
+            document.getElementById('timer-split').textContent = formatTime(Math.floor((now - state.activeRace.lastSplitTime) / 1000));
         }
 
-        function validateScannedCode(rawCode, isRemote = false) {
+        function validateBeacon(rawCode, isRemote = false, method = 'gps') {
             const r = state.activeRace;
             if (!r) return;
             const target = getCurrentTargetBeacon();
             if (!target) return;
 
             const code = String(rawCode || '').trim().toUpperCase();
-            if (!code) return;
-
-            if (!isRemote && code !== String(target.code || '').trim().toUpperCase()) {
-                const wrongBeacon = state.beacons.find(b => String(b.code || '').trim().toUpperCase() === code);
+            if (method === 'code' && !isRemote && code !== String(target.code || '').trim().toUpperCase()) {
                 playValidationBeep(false);
-                if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
-                if (wrongBeacon) {
-                    showToast(`❌ Mauvaise balise ! Vous avez scanné "${wrongBeacon.name}". Cherchez "${target.name}".`, 'error');
-                } else {
-                    showToast(`❌ Code "${code}" invalide pour la balise "${target.name}".`, 'error');
-                }
+                showToast(`❌ Code "${code}" invalide pour "${target.name}".`, 'error');
                 return;
             }
 
-            // Validation réussie
             const now = Date.now();
             const prev = getPreviousBeaconForRace();
-            const legDist = prev ? calculateDistanceMeters(prev, target) : 0;
+            const idealDistForLeg = prev ? calculateDistanceMeters(prev, target) : 0;
+            const actualGpsDistForLeg = Math.round(r.actualGpsDistForLeg || 0);
             const splitSec = Math.max(1, Math.round((now - r.lastSplitTime) / 1000));
             const totalSec = Math.max(1, Math.round((now - r.startTime) / 1000));
 
-            r.totalDistance += legDist;
+            r.idealDistanceTotal = (r.idealDistanceTotal || 0) + idealDistForLeg;
+            r.actualGpsDistForLeg = 0;
             r.lastSplitTime = now;
             r.splits.push({
                 beaconId: target.id,
                 beaconName: target.name,
                 beaconCode: target.code,
-                distance: legDist,
+                idealDistance: idealDistForLeg,
+                actualGpsDistance: actualGpsDistForLeg,
                 splitSeconds: splitSec,
-                totalSeconds: totalSec
+                totalSeconds: totalSec,
+                method
             });
             r.currentIndex++;
 
-            // Vérifier si une balise supplémentaire est nécessaire pour atteindre la distance minimale
-            if (r.currentIndex >= r.sequence.length && r.minDistance > 0 && r.totalDistance < r.minDistance && r.sequence.length < 25) {
-                const candidates = state.beacons.filter(b => b.id !== target.id && b.type !== 'start' && b.type !== 'finish');
-                if (candidates.length > 0) {
-                    candidates.sort((a, b) => calculateDistanceMeters(target, b) - calculateDistanceMeters(target, a));
-                    const bonus = candidates[0];
-                    r.sequence.push(bonus.id);
-                    showToast(`📏 Distance min. (${r.minDistance} m) non atteinte : balise bonus "${bonus.name}" ajoutée !`, 'warning');
-                }
-            }
-
             playValidationBeep(true);
-            if (navigator.vibrate) navigator.vibrate([100, 50, 140]);
+            if (navigator.vibrate) navigator.vibrate([120, 60, 160]);
             saveActiveRace();
 
             if (r.currentIndex >= r.sequence.length) {
-                finishStudentRace();
+                finishStudentRace('completed');
             } else {
                 const next = getCurrentTargetBeacon();
-                showToast(
-                    isRemote
-                        ? `✅ Professeur a validé "${target.name}" ! Direction "${next.name}".`
-                        : `✅ "${target.name}" validée (+${legDist} m) ! Direction "${next.name}".`,
-                    'success'
-                );
+                const prefix = method === 'gps' ? '📍 Balise virtuelle validée automatiquement' : (isRemote ? '✅ Validée par le professeur' : '✅ Validée par code');
+                showToast(`${prefix} : "${target.name}" ! Direction "${next.name}".`, 'success');
                 updateActiveRaceDisplay();
                 broadcastStudentLivePosition('running');
                 setTimeout(centerStudentMapOnTarget, 120);
             }
         }
 
-        function finishStudentRace() {
+        function computeScores(totalSec, actualGpsDist, idealDistTotal, targetPaceMinKm) {
+            const totalTimeMin = Math.max(0.01, totalSec / 60);
+            const distKm = actualGpsDist / 1000;
+            const targetPace = Number(targetPaceMinKm) > 0 ? Number(targetPaceMinKm) : 6.5;
+
+            let actualPaceMinKm = null;
+            let paceScorePct = 0;
+            if (distKm > 0.005) {
+                actualPaceMinKm = totalTimeMin / distKm;
+                if (actualPaceMinKm <= targetPace) {
+                    paceScorePct = 100;
+                } else {
+                    paceScorePct = clamp((targetPace / actualPaceMinKm) * 100, 0, 100);
+                }
+            }
+
+            let efficiencyPct = 100;
+            if (actualGpsDist > 0) {
+                efficiencyPct = clamp((idealDistTotal / Math.max(idealDistTotal, actualGpsDist)) * 100, 0, 100);
+            }
+
+            const scorePct = Math.round(0.5 * paceScorePct + 0.5 * efficiencyPct);
+            return {
+                actualPaceMinKm: actualPaceMinKm ? Number(actualPaceMinKm.toFixed(2)) : null,
+                paceScorePct: Math.round(paceScorePct),
+                efficiencyPct: Math.round(efficiencyPct),
+                scorePct
+            };
+        }
+
+        function finishStudentRace(reason = 'completed') {
             const r = state.activeRace;
             if (!r) return;
             stopRaceTimer();
@@ -2749,7 +2683,10 @@
             stopStudentLiveTracking();
 
             const totalSec = Math.max(1, Math.round((Date.now() - r.startTime) / 1000));
-            const speedKmh = totalSec > 0 ? Number(((r.totalDistance / 1000) / (totalSec / 3600)).toFixed(2)) : 0;
+            const actualGpsDist = Math.round(r.actualGpsDistance || 0);
+            const idealDistTotal = Math.round(r.idealDistanceTotal || 0);
+            const scores = computeScores(totalSec, actualGpsDist, idealDistTotal, r.targetPace);
+            const speedKmh = totalSec > 0 ? Number(((actualGpsDist / 1000) / (totalSec / 3600)).toFixed(2)) : 0;
 
             const resultRecord = {
                 id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
@@ -2760,8 +2697,16 @@
                 raceCode: r.raceCode,
                 totalTimeSeconds: totalSec,
                 totalTimeFormatted: formatTime(totalSec),
-                totalDistance: r.totalDistance,
+                totalDistance: actualGpsDist,
+                idealDistance: idealDistTotal,
+                targetDistance: r.targetDistance || 1000,
+                targetPace: r.targetPace || 6.5,
+                actualPace: scores.actualPaceMinKm,
                 speedKmh,
+                paceScorePct: scores.paceScorePct,
+                efficiencyPct: scores.efficiencyPct,
+                scorePct: scores.scorePct,
+                finishReason: reason,
                 beaconsFound: r.splits.map(s => `${s.beaconName} (${formatTime(s.totalSeconds)})`),
                 splits: r.splits,
                 createdAt: new Date().toISOString(),
@@ -2773,34 +2718,46 @@
             saveActiveRace();
             saveResults();
 
-            // Afficher l'écran de fin
             document.getElementById('student-race').classList.add('hidden');
             document.getElementById('student-finish').classList.remove('hidden');
-            document.getElementById('finish-stu-info').textContent = `${resultRecord.firstName} ${resultRecord.lastName} — ${resultRecord.stuClass} (${resultRecord.raceCode})`;
+            document.getElementById('finish-stu-info').textContent = `${resultRecord.firstName} ${resultRecord.lastName} — ${resultRecord.stuClass} (${resultRecord.raceCode})${reason === 'ended_by_teacher' ? ' • Arrêtée par le professeur' : ''}`;
+
+            document.getElementById('finish-global-score-badge').textContent = `${resultRecord.scorePct}%`;
+            document.getElementById('finish-global-bar').style.width = `${resultRecord.scorePct}%`;
+            document.getElementById('finish-pace-score').textContent = `${resultRecord.paceScorePct}%`;
+            document.getElementById('finish-pace-bar').style.width = `${resultRecord.paceScorePct}%`;
+            document.getElementById('finish-pace-detail').textContent = `Réelle : ${formatPace(resultRecord.actualPace)} min/km • Cible : ${formatPace(resultRecord.targetPace)} min/km`;
+            document.getElementById('finish-eff-score').textContent = `${resultRecord.efficiencyPct}%`;
+            document.getElementById('finish-eff-bar').style.width = `${resultRecord.efficiencyPct}%`;
+            document.getElementById('finish-eff-detail').textContent = `Idéale : ${resultRecord.idealDistance} m / Réelle GPS : ${resultRecord.totalDistance} m`;
+
             document.getElementById('finish-total-time').textContent = resultRecord.totalTimeFormatted;
             document.getElementById('finish-total-dist').textContent = `${resultRecord.totalDistance} m`;
-            document.getElementById('finish-avg-speed').textContent = `${resultRecord.speedKmh} km/h`;
+            document.getElementById('finish-avg-pace').textContent = formatPace(resultRecord.actualPace);
 
-            document.getElementById('finish-splits-body').innerHTML = resultRecord.splits.map((s, idx) => `
+            document.getElementById('finish-splits-body').innerHTML = resultRecord.splits.length > 0
+                ? resultRecord.splits.map((s, idx) => `
                 <tr>
                     <td class="px-3 py-2 font-bold text-gray-500">${idx + 1}</td>
                     <td class="px-3 py-2 font-bold text-gray-900">${escapeHtml(s.beaconName)}</td>
-                    <td class="px-3 py-2 text-right font-mono">${s.distance} m</td>
+                    <td class="px-3 py-2 text-right font-mono">${s.idealDistance} m</td>
+                    <td class="px-3 py-2 text-right font-mono">${s.actualGpsDistance} m</td>
                     <td class="px-3 py-2 text-right font-mono text-iof">${formatTime(s.splitSeconds)}</td>
                     <td class="px-3 py-2 text-right font-mono font-bold text-forest">${formatTime(s.totalSeconds)}</td>
-                </tr>`).join('');
+                </tr>`).join('')
+                : '<tr><td colspan="6" class="text-center py-4 text-gray-400 text-xs">Aucune balise validée.</td></tr>';
 
             const syncBox = document.getElementById('finish-sync-box');
             const syncMsg = document.getElementById('finish-sync-msg');
             const retryBtn = document.getElementById('btn-finish-retry-sync');
             syncBox.className = 'rounded-xl p-3.5 border bg-blue-50 border-blue-200 text-blue-900 flex flex-wrap items-center justify-between gap-2 text-sm';
-            syncMsg.textContent = 'Envoi du parcours vers Google Sheets...';
+            syncMsg.textContent = 'Envoi du parcours et du score vers Google Sheets...';
             retryBtn.classList.add('hidden');
 
             sendResultToSheets(resultRecord).then((ok) => {
                 if (ok) {
                     syncBox.className = 'rounded-xl p-3.5 border bg-emerald-50 border-emerald-200 text-forest flex flex-wrap items-center justify-between gap-2 text-sm';
-                    syncMsg.textContent = '✅ Parcours sauvegardé dans Google Sheets !';
+                    syncMsg.textContent = '✅ Parcours et score sauvegardés dans Google Sheets !';
                 } else {
                     syncBox.className = 'rounded-xl p-3.5 border bg-amber-50 border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-sm';
                     syncMsg.textContent = '⚠️ Sauvegardé localement (hors-ligne ou erreur Google Sheets).';
@@ -2827,7 +2784,7 @@
         }
 
         /* ============================================================
-           9. CARTE SATELLITE LIVE, SESSIONS & CHAT
+           9. CARTE SATELLITE LIVE, SESSIONS, FIN COURSE & CHAT
            ============================================================ */
         function initSatelliteMapIfNeeded() {
             if (liveSatMap || !window.L) return;
@@ -2846,6 +2803,7 @@
 
             satEsriLayer.addTo(liveSatMap);
             satBeaconLayerGroup = L.layerGroup().addTo(liveSatMap);
+            satLinkLayerGroup = L.layerGroup().addTo(liveSatMap);
             satStudentLayerGroup = L.layerGroup().addTo(liveSatMap);
             renderSatelliteBeacons();
         }
@@ -2869,9 +2827,7 @@
 
         function centerSatelliteOnCcm() {
             initSatelliteMapIfNeeded();
-            if (liveSatMap) {
-                liveSatMap.setView([CCM_GPS_BOUNDS.centerLat, CCM_GPS_BOUNDS.centerLng], 17);
-            }
+            if (liveSatMap) liveSatMap.setView([CCM_GPS_BOUNDS.centerLat, CCM_GPS_BOUNDS.centerLng], 17);
         }
 
         function fitSatelliteOnStudents() {
@@ -2885,28 +2841,43 @@
                 showToast('Aucun élève géolocalisé pour ce code.', 'info');
                 return;
             }
-            if (pts.length === 1) {
-                liveSatMap.setView(pts[0], 18);
-            } else {
-                liveSatMap.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 18 });
+            if (pts.length === 1) liveSatMap.setView(pts[0], 18);
+            else liveSatMap.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 18 });
+        }
+
+        function findTargetBeaconForParticipant(p) {
+            if (!p) return null;
+            if (p.currentTargetCode) {
+                const byCode = state.beacons.find(b => String(b.code || '').toUpperCase() === String(p.currentTargetCode).toUpperCase());
+                if (byCode) return byCode;
             }
+            if (p.currentTargetName) {
+                const byName = state.beacons.find(b => b.name === p.currentTargetName);
+                if (byName) return byName;
+            }
+            return null;
         }
 
         function renderSatelliteBeacons() {
             if (!satBeaconLayerGroup || !window.L) return;
             satBeaconLayerGroup.clearLayers();
+            const selStudent = state.selectedLiveStudentId ? state.liveParticipants[state.selectedLiveStudentId] : null;
+            const highlightedBeacon = selStudent && selStudent.status !== 'finished' ? findTargetBeaconForParticipant(selStudent) : null;
+
             state.beacons.forEach(b => {
                 const lat = parseCoord(b.lat);
                 const lng = parseCoord(b.lng);
                 if (lat === null || lng === null) return;
-                const borderColor = b.type === 'start' ? '#1b4332' : (b.type === 'finish' ? '#2563eb' : '#d90429');
+                const isTarget = highlightedBeacon && highlightedBeacon.id === b.id;
+                const borderColor = isTarget ? '#f59e0b' : (b.type === 'start' ? '#1b4332' : (b.type === 'finish' ? '#2563eb' : '#d90429'));
                 const shortLbl = escapeHtml((b.name || '?').split(' ')[0].slice(0, 4));
+                const size = isTarget ? 24 : 15;
                 const icon = L.divIcon({
                     className: '',
-                    html: `<div style="width:16px;height:16px;border-radius:9999px;background:#ffffff;border:2.5px solid ${borderColor};box-shadow:0 1px 4px rgba(0,0,0,0.5);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:900;color:${borderColor};">${shortLbl.slice(0, 2)}</div>`,
+                    html: `<div class="${isTarget ? 'sat-target-highlight' : ''}" style="position:relative;width:${size}px;height:${size}px;border-radius:9999px;background:${isTarget ? '#d90429' : '#ffffff'};border:${isTarget ? '3px' : '2px'} solid ${borderColor};box-shadow:0 1px 6px rgba(0,0,0,0.55);transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:${isTarget ? '9px' : '7px'};font-weight:900;color:${isTarget ? '#ffffff' : borderColor};">${shortLbl.slice(0, 2)}</div>`,
                     iconSize: [0, 0]
                 });
-                L.marker([lat, lng], { icon })
+                L.marker([lat, lng], { icon, zIndexOffset: isTarget ? 500 : 0 })
                     .addTo(satBeaconLayerGroup)
                     .bindPopup(`<strong>${escapeHtml(b.name)}</strong><br><span style="font-family:monospace;">${escapeHtml(b.code)}</span>`);
             });
@@ -2919,8 +2890,8 @@
             const session = {
                 code,
                 teacher: document.getElementById('sess-teacher').value.trim(),
-                minBeacons: Math.max(1, Number(document.getElementById('sess-min-beacons').value) || 5),
-                minDistance: Math.max(0, Number(document.getElementById('sess-min-distance').value) || 0),
+                targetDistance: Math.max(100, Number(document.getElementById('sess-target-distance').value) || 1000),
+                targetPace: Math.max(2, Number(document.getElementById('sess-target-pace').value) || 6.5),
                 orderMode: document.getElementById('sess-order-mode').value || 'random',
                 createdAt: new Date().toISOString()
             };
@@ -2933,12 +2904,46 @@
             broadcastLocalSync('SESSION', session);
             postToSheetsBackground({ action: 'saveSession', session }).then(res => {
                 if (res && res.ok) {
-                    showToast(`🚀 Session "${code}" lancée et synchronisée !`, 'success');
+                    showToast(`🚀 Course "${code}" lancée (${session.targetDistance} m à ${session.targetPace} min/km) !`, 'success');
                 } else {
-                    showToast(`Session "${code}" enregistrée localement (vérifiez Google Sheets pour les élèves à distance).`, 'warning');
+                    showToast(`Course "${code}" enregistrée localement (vérifiez Google Sheets).`, 'warning');
                 }
             });
             renderLiveSatelliteView();
+        }
+
+        function confirmEndRaceSession() {
+            const filterCode = (document.getElementById('live-filter-code')?.value || '').trim().toUpperCase();
+            const targetCode = filterCode || state.activeSessionCode || (document.getElementById('sess-code')?.value || '').trim().toUpperCase();
+            if (!targetCode) {
+                showToast('Sélectionnez ou lancez d\'abord un code de course.', 'warning');
+                return;
+            }
+            showConfirm(
+                'Terminer la course',
+                `Mettre fin immédiatement à la course "${targetCode}" pour tous les élèves connectés ? Leur score sera calculé et enregistré.`,
+                () => endRaceSession(targetCode)
+            );
+        }
+
+        function endRaceSession(raceCode) {
+            const code = String(raceCode || '').trim().toUpperCase();
+            const cmd = {
+                id: 'cmd-end-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+                type: 'END_RACE',
+                raceCode: code,
+                studentId: 'ALL_IN_RACE',
+                targetCode: '',
+                createdAt: Date.now()
+            };
+            broadcastLocalSync('REMOTE_CMD', cmd);
+            postToSheetsBackground({ action: 'sendRemoteCmd', command: cmd }).then((res) => {
+                if (res && res.ok) {
+                    showToast(`🛑 Fin de course envoyée à tous les élèves du code "${code}" !`, 'success');
+                } else {
+                    showToast(`Fin de course envoyée localement pour "${code}" (vérifiez Google Sheets).`, 'warning');
+                }
+            });
         }
 
         function refreshLiveCodeFilterDropdown() {
@@ -2974,27 +2979,43 @@
             const badge = document.getElementById('live-count-badge');
             if (badge) badge.textContent = `${participants.length} élève${participants.length > 1 ? 's' : ''}`;
 
-            // Marqueurs élèves sur carte satellite
+            if (satLinkLayerGroup) satLinkLayerGroup.clearLayers();
+
             if (satStudentLayerGroup && window.L) {
                 satStudentLayerGroup.clearLayers();
                 participants.forEach(p => {
                     const lat = parseCoord(p.lat);
                     const lng = parseCoord(p.lng);
                     if (lat === null || lng === null) return;
-                    const bg = p.status === 'finished' ? '#2563eb' : (p.studentId === state.selectedLiveStudentId ? '#f59e0b' : '#10b981');
+                    const isSelected = p.studentId === state.selectedLiveStudentId;
+                    const bg = p.status === 'finished' ? '#2563eb' : (isSelected ? '#f59e0b' : '#10b981');
                     const initials = ((p.firstName || '?')[0] + (p.lastName || '?')[0]).toUpperCase();
                     const icon = L.divIcon({
                         className: '',
                         html: `<div class="sat-student-pin"><div class="sat-student-dot" style="background:${bg}">${escapeHtml(initials)}</div><div class="sat-student-label">${escapeHtml(p.firstName)} (${p.validatedCount}/${p.totalBeacons})</div></div>`,
                         iconSize: [0, 0]
                     });
-                    const m = L.marker([lat, lng], { icon }).addTo(satStudentLayerGroup);
+                    const m = L.marker([lat, lng], { icon, zIndexOffset: isSelected ? 600 : 100 }).addTo(satStudentLayerGroup);
                     m.on('click', () => selectLiveStudent(p.studentId));
-                    m.bindPopup(`<strong>${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</strong> (${escapeHtml(p.stuClass)})<br>Code: <b>${escapeHtml(p.raceCode)}</b><br>Cible: ${escapeHtml(p.currentTargetName || 'Terminé')}<br>Distance: ${p.distance || 0} m`);
+                    m.bindPopup(`<strong>${escapeHtml(p.firstName)} ${escapeHtml(p.lastName)}</strong> (${escapeHtml(p.stuClass)})<br>Code: <b>${escapeHtml(p.raceCode)}</b><br>Cible: ${escapeHtml(p.currentTargetName || 'Terminé')}<br>Dist. GPS: ${p.distance || 0} m`);
+
+                    // Si sélectionné, tracer une ligne pointillée ambre vers sa balise cible
+                    if (isSelected && p.status !== 'finished') {
+                        const target = findTargetBeaconForParticipant(p);
+                        const tLat = target ? parseCoord(target.lat) : null;
+                        const tLng = target ? parseCoord(target.lng) : null;
+                        if (tLat !== null && tLng !== null && satLinkLayerGroup) {
+                            L.polyline([[lat, lng], [tLat, tLng]], {
+                                color: '#f59e0b',
+                                weight: 3.5,
+                                dashArray: '8, 8',
+                                opacity: 0.95
+                            }).addTo(satLinkLayerGroup);
+                        }
+                    }
                 });
             }
 
-            // Liste participants
             const listEl = document.getElementById('live-participants-list');
             if (!listEl) return;
             if (participants.length === 0) {
@@ -3026,23 +3047,40 @@
             state.selectedLiveStudentId = studentId;
             const label = document.getElementById('teacher-chat-target-label');
             const remoteBtn = document.getElementById('btn-remote-validate');
+            const card = document.getElementById('selected-student-target-card');
 
             if (studentId && state.liveParticipants[studentId]) {
                 const p = state.liveParticipants[studentId];
+                const target = p.status !== 'finished' ? findTargetBeaconForParticipant(p) : null;
+                const pLat = parseCoord(p.lat);
+                const pLng = parseCoord(p.lng);
+                const tLat = target ? parseCoord(target.lat) : null;
+                const tLng = target ? parseCoord(target.lng) : null;
+                const remDist = (pLat !== null && pLng !== null && tLat !== null && tLng !== null)
+                    ? haversineMeters(pLat, pLng, tLat, tLng)
+                    : null;
+
                 label.textContent = `Élève : ${p.firstName} ${p.lastName} (${p.currentTargetName || 'Terminé'})`;
-                if (p.status !== 'finished') {
-                    remoteBtn.classList.remove('hidden');
-                } else {
-                    remoteBtn.classList.add('hidden');
-                }
-                const lat = parseCoord(p.lat);
-                const lng = parseCoord(p.lng);
-                if (liveSatMap && lat !== null && lng !== null) {
-                    liveSatMap.panTo([lat, lng]);
+                if (p.status !== 'finished') remoteBtn.classList.remove('hidden');
+                else remoteBtn.classList.add('hidden');
+
+                card.classList.remove('hidden');
+                document.getElementById('sel-card-title').textContent = `🎯 Cible de ${p.firstName} : ${p.currentTargetName || 'Terminé'}`;
+                document.getElementById('sel-card-subtitle').textContent = remDist !== null
+                    ? `Distance restante : ${remDist} m`
+                    : (p.status === 'finished' ? 'Course terminée' : 'Position GPS en attente');
+
+                if (liveSatMap && window.L) {
+                    if (pLat !== null && pLng !== null && tLat !== null && tLng !== null) {
+                        liveSatMap.fitBounds(L.latLngBounds([[pLat, pLng], [tLat, tLng]]), { padding: [55, 55], maxZoom: 18 });
+                    } else if (pLat !== null && pLng !== null) {
+                        liveSatMap.panTo([pLat, pLng]);
+                    }
                 }
             } else {
                 label.textContent = 'Canal : Tous les élèves';
                 remoteBtn.classList.add('hidden');
+                card.classList.add('hidden');
             }
 
             renderLiveSatelliteView();
@@ -3055,9 +3093,7 @@
             if (state.teacherChatUnread > 0) {
                 badge.textContent = state.teacherChatUnread;
                 badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
+            } else badge.classList.add('hidden');
         }
 
         function updateStudentChatBadge() {
@@ -3066,9 +3102,7 @@
             if (state.stuChatUnread > 0) {
                 badge.textContent = state.stuChatUnread;
                 badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
+            } else badge.classList.add('hidden');
         }
 
         function updateCloudStatusIndicators(ok, message = '') {
@@ -3078,18 +3112,12 @@
             const warnText = document.getElementById('live-script-warning-text');
 
             if (teaStatus) {
-                if (ok) {
-                    teaStatus.className = 'font-bold text-emerald-700';
-                    teaStatus.textContent = message || '🟢 Cloud Live connecté';
-                } else {
-                    teaStatus.className = 'font-bold text-iof';
-                    teaStatus.textContent = message || '🔴 Erreur synchro Google Sheets';
-                }
+                teaStatus.className = ok ? 'font-bold text-emerald-700' : 'font-bold text-iof';
+                teaStatus.textContent = message || (ok ? '🟢 Cloud Live connecté' : '🔴 Erreur synchro Google Sheets');
             }
             if (warnBox) {
-                if (ok) {
-                    warnBox.classList.add('hidden');
-                } else {
+                if (ok) warnBox.classList.add('hidden');
+                else {
                     warnBox.classList.remove('hidden');
                     if (warnText && message) warnText.textContent = message;
                 }
@@ -3099,16 +3127,64 @@
         function updateStudentCloudPill(ok, label) {
             const pill = document.getElementById('race-cloud-pill');
             if (!pill) return;
-            if (ok) {
-                pill.className = 'px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]';
-                pill.textContent = label || '☁️ Live OK';
-            } else {
-                pill.className = 'px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]';
-                pill.textContent = label || '☁️ Hors-ligne';
-            }
+            pill.className = ok
+                ? 'px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]'
+                : 'px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px]';
+            pill.textContent = label || (ok ? '☁️ Live OK' : '☁️ Hors-ligne');
         }
 
-        /* --- Suivi GPS Élève & Polling --- */
+        /* --- Suivi GPS Réel Élève & Auto-validation --- */
+        function handleStudentGpsUpdate(lat, lng, accuracy) {
+            const r = state.activeRace;
+            if (!r) return;
+            const fixedLat = Number(lat.toFixed(6));
+            const fixedLng = Number(lng.toFixed(6));
+
+            // Calcul de la distance réellement parcourue (filtre jitter : 3m <= segment <= 100m)
+            if (r.lastGpsTrackLat !== null && r.lastGpsTrackLng !== null) {
+                const seg = haversineMeters(r.lastGpsTrackLat, r.lastGpsTrackLng, fixedLat, fixedLng);
+                if (seg >= 3 && seg <= 100) {
+                    r.actualGpsDistance = (r.actualGpsDistance || 0) + seg;
+                    r.actualGpsDistForLeg = (r.actualGpsDistForLeg || 0) + seg;
+                    r.lastGpsTrackLat = fixedLat;
+                    r.lastGpsTrackLng = fixedLng;
+                } else if (seg > 100) {
+                    r.lastGpsTrackLat = fixedLat;
+                    r.lastGpsTrackLng = fixedLng;
+                }
+            } else {
+                r.lastGpsTrackLat = fixedLat;
+                r.lastGpsTrackLng = fixedLng;
+            }
+
+            r.lastLat = fixedLat;
+            r.lastLng = fixedLng;
+
+            const pill = document.getElementById('race-gps-pill');
+            if (pill) pill.textContent = `🛰️ GPS ±${Math.round(accuracy || 0)}m`;
+
+            // Distance vers la balise cible & auto-validation
+            const target = getCurrentTargetBeacon();
+            if (target) {
+                const tLat = parseCoord(target.lat);
+                const tLng = parseCoord(target.lng);
+                if (tLat !== null && tLng !== null) {
+                    const dist = haversineMeters(fixedLat, fixedLng, tLat, tLng);
+                    r.distToTarget = dist;
+                    updateGpsRadarUI(dist);
+                    if (dist <= (r.validationRadius || 15)) {
+                        validateBeacon(target.code, false, 'gps');
+                        return;
+                    }
+                }
+            }
+
+            document.getElementById('race-distance').textContent = `${Math.round(r.actualGpsDistance || 0)} m`;
+            renderStudentMapMarkers();
+            saveActiveRace();
+            broadcastStudentLivePosition('running');
+        }
+
         function startStudentLiveTracking() {
             stopStudentLiveTracking();
             broadcastStudentLivePosition('running');
@@ -3116,19 +3192,12 @@
 
             if (navigator.geolocation) {
                 studentGeoWatchId = navigator.geolocation.watchPosition(
-                    (pos) => {
-                        if (!state.activeRace) return;
-                        state.activeRace.lastLat = Number(pos.coords.latitude.toFixed(6));
-                        state.activeRace.lastLng = Number(pos.coords.longitude.toFixed(6));
-                        const pill = document.getElementById('race-gps-pill');
-                        if (pill) pill.textContent = `🛰️ GPS ±${Math.round(pos.coords.accuracy || 0)}m`;
-                        broadcastStudentLivePosition('running');
-                    },
+                    (pos) => handleStudentGpsUpdate(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy),
                     () => {
                         const pill = document.getElementById('race-gps-pill');
-                        if (pill) pill.textContent = '🛰️ GPS (Plan)';
+                        if (pill) pill.textContent = '🛰️ GPS (Attente)';
                     },
-                    { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+                    { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
                 );
             }
 
@@ -3167,7 +3236,7 @@
                 currentTargetCode: target ? target.code : '',
                 validatedCount: r.splits.length,
                 totalBeacons: r.sequence.length,
-                distance: r.totalDistance,
+                distance: Math.round(r.actualGpsDistance || 0),
                 status,
                 updatedAt: Date.now()
             };
@@ -3184,9 +3253,7 @@
             stopTeacherLivePolling();
             refreshLiveFromCloud(false);
             teacherLivePollTimer = setInterval(() => {
-                if (state.mode === 'teacher') {
-                    refreshLiveFromCloud(false);
-                }
+                if (state.mode === 'teacher') refreshLiveFromCloud(false);
             }, 4000);
         }
 
@@ -3208,10 +3275,7 @@
             openModal('modal-student-chat');
         }
 
-        function sendQuickStudentMsg(text) {
-            pushChatMessage('student', text);
-        }
-
+        function sendQuickStudentMsg(text) { pushChatMessage('student', text); }
         function sendStudentChatMessage(e) {
             e.preventDefault();
             const input = document.getElementById('student-chat-input');
@@ -3221,10 +3285,7 @@
             pushChatMessage('student', text);
         }
 
-        function sendQuickTeacherHint(text) {
-            pushChatMessage('teacher', text);
-        }
-
+        function sendQuickTeacherHint(text) { pushChatMessage('teacher', text); }
         function sendTeacherChatMessage(e) {
             e.preventDefault();
             const input = document.getElementById('teacher-chat-input');
@@ -3261,35 +3322,24 @@
             state.teacherSeenChatIds.add(msg.id);
             saveChatMessages();
             broadcastLocalSync('CHAT_MSG', msg);
-            postToSheetsBackground({ action: 'sendChat', message: msg }).then((res) => {
-                if (!res || !res.ok) {
-                    showToast('Message enregistré en local mais non reçu par Google Sheets (vérifiez le déploiement du script).', 'warning');
-                }
-            });
+            postToSheetsBackground({ action: 'sendChat', message: msg });
 
-            if (senderRole === 'student') {
-                renderStudentChat();
-            } else {
+            if (senderRole === 'student') renderStudentChat();
+            else {
                 renderTeacherChat();
                 showToast('Message envoyé !', 'success');
             }
         }
 
         function renderChatListHtml(msgs, viewerRole) {
-            if (!msgs || msgs.length === 0) {
-                return '<p class="text-center text-gray-400 py-6">Aucun message pour l\'instant.</p>';
-            }
+            if (!msgs || msgs.length === 0) return '<p class="text-center text-gray-400 py-6">Aucun message pour l\'instant.</p>';
             return msgs.map(m => {
                 const isMine = m.senderRole === viewerRole;
                 const time = new Date(Number(m.createdAt) || Date.now()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                const align = isMine ? 'items-end' : 'items-start';
-                const bubble = isMine
-                    ? 'bg-forest text-white rounded-br-sm'
-                    : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm';
                 return `
-                <div class="flex flex-col ${align}">
+                <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
                     <span class="text-[10px] font-bold text-gray-400 mb-0.5">${escapeHtml(m.senderName)} • ${time}</span>
-                    <div class="max-w-[85%] px-3 py-2 rounded-2xl shadow-sm ${bubble}">${escapeHtml(m.text)}</div>
+                    <div class="max-w-[85%] px-3 py-2 rounded-2xl shadow-sm ${isMine ? 'bg-forest text-white rounded-br-sm' : 'bg-white text-gray-900 border border-gray-200 rounded-bl-sm'}">${escapeHtml(m.text)}</div>
                 </div>`;
             }).join('');
         }
@@ -3340,29 +3390,31 @@
             };
             broadcastLocalSync('REMOTE_CMD', cmd);
             postToSheetsBackground({ action: 'sendRemoteCmd', command: cmd }).then((res) => {
-                if (res && res.ok) {
-                    showToast(`✅ Ordre de validation envoyé à ${p.firstName} ${p.lastName} !`, 'success');
-                } else {
-                    showToast('Ordre envoyé localement (non confirmé par Google Sheets).', 'warning');
-                }
+                showToast(res && res.ok ? `✅ Validation envoyée à ${p.firstName} !` : 'Ordre envoyé localement.', res && res.ok ? 'success' : 'warning');
             });
             pushChatMessage('teacher', `✅ J'ai validé ta balise "${p.currentTargetName}" à distance !`);
         }
 
         function processIncomingRemoteCmd(cmd) {
-            if (!cmd || !state.activeRace || cmd.studentId !== state.activeRace.studentId) return;
-            if (!Array.isArray(state.activeRace.processedCmdIds)) {
-                state.activeRace.processedCmdIds = [];
-            }
-            if (state.activeRace.processedCmdIds.includes(cmd.id)) return;
-            state.activeRace.processedCmdIds.push(cmd.id);
+            if (!cmd || !state.activeRace) return;
+            const r = state.activeRace;
+            const cmdCode = String(cmd.raceCode || '').trim().toUpperCase();
+            const myCode = String(r.raceCode || '').trim().toUpperCase();
+
+            const isForMe = cmd.studentId === r.studentId || (cmd.studentId === 'ALL_IN_RACE' && cmdCode === myCode);
+            if (!isForMe) return;
+
+            if (!Array.isArray(r.processedCmdIds)) r.processedCmdIds = [];
+            if (r.processedCmdIds.includes(cmd.id)) return;
+            r.processedCmdIds.push(cmd.id);
             saveActiveRace();
 
             if (cmd.type === 'REMOTE_VALIDATE') {
                 const target = getCurrentTargetBeacon();
-                if (target) {
-                    validateScannedCode(target.code, true);
-                }
+                if (target) validateBeacon(target.code, true, 'remote');
+            } else if (cmd.type === 'END_RACE') {
+                showToast('🛑 Le professeur a mis fin à la course !', 'warning');
+                finishStudentRace('ended_by_teacher');
             }
         }
 
@@ -3390,17 +3442,14 @@
                         saveChatMessages();
                         if (state.mode === 'teacher' && data.payload.senderRole === 'student') {
                             renderTeacherChat();
-                            const liveVisible = !document.getElementById('teacher-tab-live').classList.contains('hidden');
-                            if (!liveVisible) {
+                            if (document.getElementById('teacher-tab-live').classList.contains('hidden')) {
                                 state.teacherChatUnread++;
                                 updateTeacherChatBadge();
                             }
                             showToast(`💬 ${data.payload.senderName} : ${data.payload.text}`, 'info');
                         } else if (state.mode === 'student' && data.payload.senderRole === 'teacher') {
-                            const modalOpen = !document.getElementById('modal-student-chat').classList.contains('hidden');
-                            if (modalOpen) {
-                                renderStudentChat();
-                            } else {
+                            if (!document.getElementById('modal-student-chat').classList.contains('hidden')) renderStudentChat();
+                            else {
                                 state.stuChatUnread++;
                                 updateStudentChatBadge();
                                 playValidationBeep(true);
@@ -3420,13 +3469,9 @@
         async function handleMapUpload(e) {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-
             try {
                 if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-                    if (!window.pdfjsLib) {
-                        showToast('Librairie PDF.js non chargée. Utilisez une image PNG/JPG.', 'error');
-                        return;
-                    }
+                    if (!window.pdfjsLib) { showToast('Librairie PDF.js non chargée.', 'error'); return; }
                     showToast('Conversion de la page 1 du PDF en cours...', 'info');
                     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                     const buf = await file.arrayBuffer();
@@ -3462,20 +3507,15 @@
                 localStorage.setItem(STORAGE_KEYS.CUSTOM_MAP, dataUrl);
                 localStorage.setItem(STORAGE_KEYS.SCALE, JSON.stringify(state.scale));
             } catch (err) {
-                showToast('Plan chargé pour cette session (trop volumineux pour le stockage local permanent).', 'warning');
+                showToast('Plan chargé pour cette session (volumineux).', 'warning');
             }
             refreshAllMaps();
-            showToast(`✅ Plan "${label}" chargé ! Pensez à calibrer la barre 100m.`, 'success');
+            showToast(`✅ Plan "${label}" chargé !`, 'success');
         }
 
         function resetToDefaultSvgMap() {
             state.customMapDataUrl = null;
-            state.scale = {
-                pctPer100m: 15.0,
-                mapWidth: DEFAULT_MAP_WIDTH,
-                mapHeight: DEFAULT_MAP_HEIGHT,
-                label: 'Plan SVG CCM (Défaut)'
-            };
+            state.scale = { pctPer100m: 15.0, mapWidth: DEFAULT_MAP_WIDTH, mapHeight: DEFAULT_MAP_HEIGHT, label: 'Plan SVG CCM (Défaut)' };
             try {
                 localStorage.removeItem(STORAGE_KEYS.CUSTOM_MAP);
                 localStorage.setItem(STORAGE_KEYS.SCALE, JSON.stringify(state.scale));
@@ -3495,16 +3535,17 @@
         }
 
         function saveCourseConfig() {
+            state.config.validationRadius = Math.max(5, Math.min(100, Number(document.getElementById('cfg-validation-radius').value) || 15));
             state.config.orderMode = document.getElementById('cfg-order-mode').value;
-            state.config.beaconCount = Math.max(1, Number(document.getElementById('cfg-beacon-count').value) || 5);
-            state.config.minDistance = Math.max(0, Number(document.getElementById('cfg-min-distance').value) || 0);
+            state.config.targetDistance = Math.max(100, Number(document.getElementById('cfg-target-distance').value) || 1000);
+            state.config.targetPace = Math.max(2, Number(document.getElementById('cfg-target-pace').value) || 6.5);
             try { localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config)); } catch (e) {}
             updateRacePreviewInfo();
-            showToast('Paramètres par défaut sauvegardés.', 'success');
+            showToast('Paramètres GPS et parcours sauvegardés.', 'success');
         }
 
         /* ============================================================
-           11. RÉSULTATS & EXPORT CSV (ORDRE DE COLONNES EXACT)
+           11. RÉSULTATS & EXPORT CSV (AVEC SCORE %, ALLURE, EFFICACITÉ)
            ============================================================ */
         function getFilteredResults() {
             const fStu = (document.getElementById('filter-student')?.value || '').trim().toLowerCase();
@@ -3528,25 +3569,26 @@
             const rows = getFilteredResults();
 
             if (rows.length === 0) {
-                body.innerHTML = '<tr><td colspan="9" class="text-center py-6 text-gray-400 text-xs">Aucun résultat enregistré.</td></tr>';
+                body.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-gray-400 text-xs">Aucun résultat enregistré.</td></tr>';
                 return;
             }
 
             body.innerHTML = rows.map(r => {
-                const foundList = Array.isArray(r.beaconsFound) ? r.beaconsFound.join(' | ') : '';
                 const syncBadge = r.synced
                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-forest text-[10px] font-bold">OK</span>'
                     : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">En attente</span>';
+                const scoreColor = (r.scorePct || 0) >= 80 ? 'text-emerald-700' : ((r.scorePct || 0) >= 50 ? 'text-amber-700' : 'text-red-700');
                 return `
                 <tr class="hover:bg-gray-50">
                     <td class="px-3 py-2 font-bold text-gray-900">${escapeHtml(r.lastName)}</td>
                     <td class="px-3 py-2">${escapeHtml(r.firstName)}</td>
                     <td class="px-3 py-2">${escapeHtml(r.stuClass)}</td>
-                    <td class="px-3 py-2">${escapeHtml(r.teacher)}</td>
                     <td class="px-3 py-2 font-mono font-bold text-forest">${escapeHtml(r.raceCode)}</td>
                     <td class="px-3 py-2 text-right font-mono font-bold">${escapeHtml(r.totalTimeFormatted)}</td>
-                    <td class="px-3 py-2 text-right font-mono">${r.speedKmh} km/h</td>
-                    <td class="px-3 py-2 text-xs text-gray-600 max-w-xs truncate" title="${escapeHtml(foundList)}">${escapeHtml(foundList)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${r.totalDistance || 0} m</td>
+                    <td class="px-3 py-2 text-right font-mono">${formatPace(r.actualPace)}</td>
+                    <td class="px-3 py-2 text-right font-mono">${r.efficiencyPct ?? '—'}%</td>
+                    <td class="px-3 py-2 text-right font-mono font-black ${scoreColor}">${r.scorePct ?? '—'}%</td>
                     <td class="px-3 py-2 text-center">${syncBadge}</td>
                 </tr>`;
             }).join('');
@@ -3554,12 +3596,9 @@
 
         function exportResultsCSV() {
             const rows = getFilteredResults();
-            if (rows.length === 0) {
-                showToast('Aucun résultat à exporter.', 'warning');
-                return;
-            }
+            if (rows.length === 0) { showToast('Aucun résultat à exporter.', 'warning'); return; }
             const maxBeacons = rows.reduce((m, r) => Math.max(m, Array.isArray(r.beaconsFound) ? r.beaconsFound.length : 0), 0);
-            const headers = ['Nom', 'Prénom', 'Classe', 'Professeur', 'Code course', 'Temps de course', 'Vitesse (km/h)'];
+            const headers = ['Nom', 'Prénom', 'Classe', 'Professeur', 'Code course', 'Temps de course', 'Distance GPS (m)', 'Allure (min/km)', 'Efficacité (%)', 'Score (%)'];
             for (let i = 1; i <= maxBeacons; i++) headers.push(`Balise ${i}`);
 
             const csvCell = (val) => `"${String(val == null ? '' : val).replace(/"/g, '""')}"`;
@@ -3568,7 +3607,8 @@
                 const found = Array.isArray(r.beaconsFound) ? r.beaconsFound : [];
                 const line = [
                     r.lastName, r.firstName, r.stuClass, r.teacher,
-                    r.raceCode, r.totalTimeFormatted, r.speedKmh
+                    r.raceCode, r.totalTimeFormatted, r.totalDistance || 0,
+                    formatPace(r.actualPace), r.efficiencyPct ?? 0, r.scorePct ?? 0
                 ];
                 for (let i = 0; i < maxBeacons; i++) line.push(found[i] || '');
                 lines.push(line.map(csvCell).join(';'));
@@ -3597,12 +3637,11 @@
 
         function updatePendingSyncCount() {
             const el = document.getElementById('pending-sync-count');
-            if (!el) return;
-            el.textContent = state.results.filter(r => !r.synced).length;
+            if (el) el.textContent = state.results.filter(r => !r.synced).length;
         }
 
         /* ============================================================
-           12. SYNCHRONISATION GOOGLE SHEETS (POST + FALLBACK GET)
+           12. SYNCHRONISATION GOOGLE SHEETS (v4-virtual-gps)
            ============================================================ */
         function saveSheetsUrl() {
             const val = document.getElementById('sheets-url-input').value.trim();
@@ -3613,31 +3652,22 @@
 
         async function postToSheets(payload) {
             if (!state.sheetsUrl) return null;
-            // Tentative 1 : POST standard (CORS + redirection Apps Script)
             try {
                 const res = await fetch(state.sheetsUrl, {
-                    method: 'POST',
-                    mode: 'cors',
-                    redirect: 'follow',
-                    cache: 'no-store',
+                    method: 'POST', mode: 'cors', redirect: 'follow', cache: 'no-store',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
-                const text = await res.text();
-                return JSON.parse(text);
+                return JSON.parse(await res.text());
             } catch (postErr) {
-                // Tentative 2 (Fallback mobile / GitHub Pages) : GET avec payload encodé pour les actions légères
                 const getCompatibleActions = ['updateLiveGps', 'sendChat', 'sendRemoteCmd', 'saveSession'];
                 if (payload && getCompatibleActions.includes(payload.action)) {
                     const encoded = encodeURIComponent(JSON.stringify(payload));
                     if (encoded.length < 3500) {
                         const url = `${state.sheetsUrl}?action=${encodeURIComponent(payload.action)}&payload=${encoded}&_t=${Date.now()}`;
                         const resGet = await fetch(url, { method: 'GET', mode: 'cors', redirect: 'follow', cache: 'no-store' });
-                        if (resGet.ok) {
-                            const txt = await resGet.text();
-                            return JSON.parse(txt);
-                        }
+                        if (resGet.ok) return JSON.parse(await resGet.text());
                     }
                 }
                 throw postErr;
@@ -3646,32 +3676,23 @@
 
         async function postToSheetsBackground(payload) {
             if (!state.sheetsUrl) return { ok: false, error: 'URL manquante' };
-            try {
-                return await postToSheets(payload);
-            } catch (err) {
-                return { ok: false, error: err.message || 'Erreur réseau' };
-            }
+            try { return await postToSheets(payload); } catch (err) { return { ok: false, error: err.message || 'Erreur réseau' }; }
         }
 
         async function testSheetsConnection() {
-            if (!state.sheetsUrl) {
-                showToast('Veuillez saisir une URL Google Apps Script.', 'warning');
-                return;
-            }
+            if (!state.sheetsUrl) { showToast('Veuillez saisir une URL Google Apps Script.', 'warning'); return; }
             try {
                 showToast('Test de connexion en cours...', 'info');
                 const res = await fetch(`${state.sheetsUrl}?action=ping&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
                 if (data && data.ok) {
-                    if (data.apiVersion === 'v3-live') {
-                        updateCloudStatusIndicators(true, '🟢 Google Sheets v3-live OK');
-                        showToast('✅ Connexion Google Sheets (Live GPS & Chat v3) réussie !', 'success');
+                    if (data.apiVersion === 'v4-virtual-gps') {
+                        updateCloudStatusIndicators(true, '🟢 Google Sheets v4-virtual-gps OK');
+                        showToast('✅ Connexion Google Sheets (v4-virtual-gps) réussie !', 'success');
                     } else {
-                        updateCloudStatusIndicators(false, 'Ancienne version du script détectée : redéployez le nouveau code de l\'onglet 5 (Déployer > Gérer les déploiements > Nouvelle version).');
-                        showToast('⚠️ Connecté, mais votre Google Apps Script est une ancienne version ! Redéployez le nouveau script de l\'onglet 5.', 'warning');
+                        updateCloudStatusIndicators(false, 'Ancienne version du script détectée : redéployez le code v4-virtual-gps de l\'onglet 5.');
+                        showToast('⚠️ Connecté, mais redéployez le nouveau script v4-virtual-gps (onglet 5).', 'warning');
                     }
-                } else {
-                    showToast('Réponse inattendue du script Google.', 'warning');
                 }
             } catch (err) {
                 showToast('Impossible de joindre le script (vérifiez le déploiement "Tout le monde").', 'error');
@@ -3679,43 +3700,30 @@
         }
 
         async function syncBeaconsToSheets() {
-            if (!state.sheetsUrl) {
-                showToast('Configurez d\'abord l\'URL Google Sheets.', 'warning');
-                return;
-            }
+            if (!state.sheetsUrl) { showToast('Configurez d\'abord l\'URL Google Sheets.', 'warning'); return; }
             try {
                 showToast('Envoi des balises vers Google Sheets...', 'info');
                 const data = await postToSheets({ action: 'saveBeacons', beacons: state.beacons });
-                if (data && data.ok) {
-                    showToast(`✅ ${state.beacons.length} balises sauvegardées dans Google Sheets !`, 'success');
-                } else {
-                    showToast('Échec sauvegarde balises : vérifiez le script.', 'error');
-                }
+                if (data && data.ok) showToast(`✅ ${state.beacons.length} balises sauvegardées !`, 'success');
+                else showToast('Échec sauvegarde balises.', 'error');
             } catch (err) {
                 showToast('Erreur réseau lors de l\'envoi des balises.', 'error');
             }
         }
 
         async function loadBeaconsFromSheets() {
-            if (!state.sheetsUrl) {
-                showToast('Configurez d\'abord l\'URL Google Sheets.', 'warning');
-                return;
-            }
+            if (!state.sheetsUrl) { showToast('Configurez d\'abord l\'URL Google Sheets.', 'warning'); return; }
             try {
                 const res = await fetch(`${state.sheetsUrl}?action=getBeacons&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
                 if (data && Array.isArray(data.beacons) && data.beacons.length > 0) {
                     state.beacons = data.beacons.map(b => Object.assign({}, b, {
-                        x: parseCoord(b.x) ?? 50,
-                        y: parseCoord(b.y) ?? 50,
-                        lat: parseCoord(b.lat),
-                        lng: parseCoord(b.lng)
+                        x: parseCoord(b.x) ?? 50, y: parseCoord(b.y) ?? 50,
+                        lat: parseCoord(b.lat), lng: parseCoord(b.lng)
                     }));
                     saveBeacons();
                     showToast(`✅ ${state.beacons.length} balises chargées depuis Google Sheets !`, 'success');
-                } else {
-                    showToast('Aucune balise trouvée dans Google Sheets.', 'warning');
-                }
+                } else showToast('Aucune balise trouvée dans Google Sheets.', 'warning');
             } catch (err) {
                 showToast('Erreur lors du chargement depuis Google Sheets.', 'error');
             }
@@ -3727,26 +3735,12 @@
                 const res = await fetch(`${state.sheetsUrl}?action=getBootstrap&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
                 if (!data || !data.ok) return;
-
-                if (Array.isArray(data.beacons) && data.beacons.length > 0) {
-                    state.beacons = data.beacons.map(b => Object.assign({}, b, {
-                        x: parseCoord(b.x) ?? 50,
-                        y: parseCoord(b.y) ?? 50,
-                        lat: parseCoord(b.lat),
-                        lng: parseCoord(b.lng)
-                    }));
-                    saveBeacons();
-                }
                 if (Array.isArray(data.sessions)) {
-                    data.sessions.forEach(s => {
-                        if (s && s.code) state.sessions[String(s.code).trim().toUpperCase()] = s;
-                    });
+                    data.sessions.forEach(s => { if (s && s.code) state.sessions[String(s.code).trim().toUpperCase()] = s; });
                     saveSessions();
                 }
                 updateRacePreviewInfo();
-            } catch (err) {
-                // Fallback silencieux si hors-ligne ou ancienne version
-            }
+            } catch (err) {}
         }
 
         async function sendResultToSheets(resultRecord) {
@@ -3759,57 +3753,38 @@
                     return true;
                 }
                 return false;
-            } catch (err) {
-                return false;
-            }
+            } catch (err) { return false; }
         }
 
         async function syncPendingResults() {
             const pending = state.results.filter(r => !r.synced);
-            if (pending.length === 0) {
-                showToast('Tous les résultats sont déjà synchronisés.', 'info');
-                return;
-            }
+            if (pending.length === 0) { showToast('Tous les résultats sont déjà synchronisés.', 'info'); return; }
             let sent = 0;
-            for (const r of pending) {
-                const ok = await sendResultToSheets(r);
-                if (ok) sent++;
-            }
+            for (const r of pending) { if (await sendResultToSheets(r)) sent++; }
             if (sent === pending.length) {
-                showToast(`✅ ${sent} résultat(s) envoyé(s) vers Google Sheets !`, 'success');
+                showToast(`✅ ${sent} résultat(s) envoyé(s) !`, 'success');
                 const retryBtn = document.getElementById('btn-finish-retry-sync');
                 if (retryBtn) retryBtn.classList.add('hidden');
             } else {
-                showToast(`${sent}/${pending.length} résultat(s) envoyé(s). Réessayez plus tard.`, 'warning');
+                showToast(`${sent}/${pending.length} résultat(s) envoyé(s).`, 'warning');
             }
         }
 
         async function refreshLiveFromCloud(manual = false) {
-            if (!state.sheetsUrl) {
-                updateCloudStatusIndicators(false, 'Aucune URL Google Apps Script configurée dans l\'onglet 5.');
-                return;
-            }
+            if (!state.sheetsUrl) return;
             try {
                 const code = (document.getElementById('live-filter-code')?.value || '').trim().toUpperCase();
-                const url = `${state.sheetsUrl}?action=getLiveState&raceCode=${encodeURIComponent(code)}&_t=${Date.now()}`;
-                const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+                const res = await fetch(`${state.sheetsUrl}?action=getLiveState&raceCode=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
-
                 if (!data || !data.ok) {
-                    const reason = (data && data.error === 'Action inconnue')
-                        ? 'Votre Google Apps Script déployé est une ancienne version (il ne connaît pas le Live GPS / Chat). Copiez le nouveau script dans l\'onglet 5 puis faites Déployer > Gérer les déploiements > Modifier > Nouvelle version.'
-                        : 'Réponse invalide du Google Apps Script. Vérifiez l\'URL dans l\'onglet 5.';
-                    updateCloudStatusIndicators(false, reason);
-                    if (manual) showToast(reason, 'error');
+                    updateCloudStatusIndicators(false, 'Votre Google Apps Script déployé n\'est pas à jour (copiez v4-virtual-gps dans l\'onglet 5).');
                     return;
                 }
 
                 updateCloudStatusIndicators(true, '🟢 Cloud Live connecté (' + new Date().toLocaleTimeString('fr-FR') + ')');
 
                 if (Array.isArray(data.sessions)) {
-                    data.sessions.forEach(s => {
-                        if (s && s.code) state.sessions[String(s.code).trim().toUpperCase()] = s;
-                    });
+                    data.sessions.forEach(s => { if (s && s.code) state.sessions[String(s.code).trim().toUpperCase()] = s; });
                     try { localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions)); } catch (e) {}
                 }
 
@@ -3827,26 +3802,22 @@
 
                 if (Array.isArray(data.messages)) {
                     const existingIds = new Set(state.chatMessages.map(m => m.id));
-                    let incomingFromStudents = 0;
+                    let incoming = 0;
                     data.messages.forEach(m => {
                         if (m && m.id && !existingIds.has(m.id)) {
                             m.raceCode = String(m.raceCode || '').trim().toUpperCase();
                             state.chatMessages.push(m);
                             if (m.senderRole === 'student' && !state.teacherSeenChatIds.has(m.id)) {
-                                incomingFromStudents++;
+                                incoming++;
                                 state.teacherSeenChatIds.add(m.id);
                             }
                         }
                     });
                     saveChatMessages();
-                    if (incomingFromStudents > 0) {
-                        const liveTabVisible = !document.getElementById('teacher-tab-live').classList.contains('hidden');
-                        if (!liveTabVisible) {
-                            state.teacherChatUnread += incomingFromStudents;
-                            updateTeacherChatBadge();
-                        }
+                    if (incoming > 0 && document.getElementById('teacher-tab-live').classList.contains('hidden')) {
+                        state.teacherChatUnread += incoming;
+                        updateTeacherChatBadge();
                         playValidationBeep(true);
-                        showToast(`💬 ${incomingFromStudents} nouveau(x) message(s) d'élève(s) !`, 'info');
                     }
                 }
 
@@ -3856,8 +3827,7 @@
                 renderTeacherChat();
                 if (manual) showToast('Données Live GPS & Chat actualisées.', 'success');
             } catch (err) {
-                updateCloudStatusIndicators(false, 'Impossible de joindre Google Sheets. Vérifiez que le déploiement Apps Script autorise "Tout le monde".');
-                if (manual) showToast('Erreur de connexion Google Sheets (vérifiez le déploiement Apps Script).', 'error');
+                updateCloudStatusIndicators(false, 'Impossible de joindre Google Sheets.');
             }
         }
 
@@ -3865,13 +3835,9 @@
             if (!state.sheetsUrl || !state.activeRace) return;
             try {
                 const r = state.activeRace;
-                const url = `${state.sheetsUrl}?action=getStudentUpdates&raceCode=${encodeURIComponent(r.raceCode)}&studentId=${encodeURIComponent(r.studentId)}&_t=${Date.now()}`;
-                const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+                const res = await fetch(`${state.sheetsUrl}?action=getStudentUpdates&raceCode=${encodeURIComponent(r.raceCode)}&studentId=${encodeURIComponent(r.studentId)}&_t=${Date.now()}`, { cache: 'no-store', redirect: 'follow' });
                 const data = await res.json();
-                if (!data || !data.ok) {
-                    updateStudentCloudPill(false, '☁️ Script non à jour');
-                    return;
-                }
+                if (!data || !data.ok) { updateStudentCloudPill(false, '☁️ Script non à jour'); return; }
                 updateStudentCloudPill(true, '☁️ Live OK');
 
                 if (Array.isArray(data.messages)) {
@@ -3886,10 +3852,8 @@
                     });
                     if (newCount > 0) {
                         saveChatMessages();
-                        const modalOpen = !document.getElementById('modal-student-chat').classList.contains('hidden');
-                        if (modalOpen) {
-                            renderStudentChat();
-                        } else {
+                        if (!document.getElementById('modal-student-chat').classList.contains('hidden')) renderStudentChat();
+                        else {
                             state.stuChatUnread += newCount;
                             updateStudentChatBadge();
                             playValidationBeep(true);
@@ -3898,9 +3862,7 @@
                     }
                 }
 
-                if (Array.isArray(data.commands)) {
-                    data.commands.forEach(cmd => processIncomingRemoteCmd(cmd));
-                }
+                if (Array.isArray(data.commands)) data.commands.forEach(cmd => processIncomingRemoteCmd(cmd));
             } catch (err) {
                 updateStudentCloudPill(false, '☁️ Hors-ligne');
             }
@@ -3909,29 +3871,23 @@
         function toggleAppsScriptAccordion() {
             const box = document.getElementById('apps-script-accordion');
             const chev = document.getElementById('accordion-chevron');
-            const hidden = box.classList.toggle('hidden');
-            chev.textContent = hidden ? '▼' : '▲';
+            chev.textContent = box.classList.toggle('hidden') ? '▼' : '▲';
         }
 
         function copyAppsScriptCode() {
             const ta = document.getElementById('apps-script-code');
             if (!ta) return;
-            const ok = copyTextFallback(ta.value);
-            if (ok) {
-                showToast('Code Google Apps Script copié !', 'success');
-            } else {
-                ta.select();
-                showToast('Sélectionné — appuyez sur Ctrl+C pour copier.', 'info');
-            }
+            if (copyTextFallback(ta.value)) showToast('Code Google Apps Script copié !', 'success');
+            else { ta.select(); showToast('Sélectionné — appuyez sur Ctrl+C.', 'info'); }
         }
 
         function getAppsScriptTemplate() {
             return [
                 '// ==============================================================',
-                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v3-live)',
-                '// Supporte GitHub Pages (POST + fallback GET), Live GPS & Chat',
+                '// GOOGLE APPS SCRIPT — COURSE D\'ORIENTATION CCM (v4-virtual-gps)',
+                '// Supporte Balises Virtuelles GPS, Scores %, Fin de course END_RACE',
                 '// ==============================================================',
-                'var API_VERSION = "v3-live";',
+                'var API_VERSION = "v4-virtual-gps";',
                 '',
                 'function getOrCreateSheet(ss, name, headers) {',
                 '  var sh = ss.getSheetByName(name);',
@@ -3955,7 +3911,7 @@
                 '}',
                 '',
                 'function readBeacons(ss) {',
-                '  var sh = getOrCreateSheet(ss, "Balises", ["ID","Nom","Type","CodeNFC","Description","X","Y","Lat","Lng"]);',
+                '  var sh = getOrCreateSheet(ss, "Balises", ["ID","Nom","Type","CodeSecours","Description","X","Y","Lat","Lng"]);',
                 '  var vals = sh.getDataRange().getValues();',
                 '  var beacons = [];',
                 '  for (var i = 1; i < vals.length; i++) {',
@@ -3971,7 +3927,7 @@
                 '}',
                 '',
                 'function readSessions(ss) {',
-                '  var shS = getOrCreateSheet(ss, "Courses", ["CodeCourse","Professeur","BalisesMin","DistanceMin","Ordre","Date"]);',
+                '  var shS = getOrCreateSheet(ss, "Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Date"]);',
                 '  var vals = shS.getDataRange().getValues();',
                 '  var byCode = {};',
                 '  for (var i = 1; i < vals.length; i++) {',
@@ -3979,7 +3935,7 @@
                 '    if (!code) continue;',
                 '    byCode[code] = {',
                 '      code: code, teacher: String(vals[i][1] || ""),',
-                '      minBeacons: Number(vals[i][2]) || 5, minDistance: Number(vals[i][3]) || 0,',
+                '      targetDistance: Number(vals[i][2]) || 1000, targetPace: Number(vals[i][3]) || 6.5,',
                 '      orderMode: String(vals[i][4] || "random"), createdAt: String(vals[i][5] || "")',
                 '    };',
                 '  }',
@@ -3994,9 +3950,9 @@
                 '  try {',
                 '    var action = data.action;',
                 '    if (action === "saveBeacons") {',
-                '      var sh = getOrCreateSheet(ss, "Balises", ["ID","Nom","Type","CodeNFC","Description","X","Y","Lat","Lng"]);',
+                '      var sh = getOrCreateSheet(ss, "Balises", ["ID","Nom","Type","CodeSecours","Description","X","Y","Lat","Lng"]);',
                 '      sh.clear();',
-                '      sh.appendRow(["ID","Nom","Type","CodeNFC","Description","X","Y","Lat","Lng"]);',
+                '      sh.appendRow(["ID","Nom","Type","CodeSecours","Description","X","Y","Lat","Lng"]);',
                 '      (data.beacons || []).forEach(function(b) {',
                 '        sh.appendRow([b.id, b.name, b.type || "normal", b.code, b.desc || "", b.x, b.y, b.lat !== null && b.lat !== undefined ? b.lat : "", b.lng !== null && b.lng !== undefined ? b.lng : ""]);',
                 '      });',
@@ -4004,7 +3960,7 @@
                 '    }',
                 '    if (action === "saveResult") {',
                 '      var r = data.result;',
-                '      var baseHeaders = ["Nom","Prénom","Classe","Professeur","Code course","Temps de course","Vitesse (km/h)"];',
+                '      var baseHeaders = ["Nom","Prénom","Classe","Professeur","Code course","Temps","Dist GPS (m)","Allure (min/km)","Score Allure (%)","Efficacité (%)","Score Global (%)"];',
                 '      var shRes = getOrCreateSheet(ss, "Parcours", baseHeaders);',
                 '      var beaconsFound = r.beaconsFound || [];',
                 '      var neededCols = baseHeaders.length + beaconsFound.length;',
@@ -4014,14 +3970,14 @@
                 '          shRes.getRange(1, i).setValue("Balise " + (i - baseHeaders.length));',
                 '        }',
                 '      }',
-                '      var row = [r.lastName, r.firstName, r.stuClass, r.teacher, String(r.raceCode || "").toUpperCase(), r.totalTimeFormatted, r.speedKmh].concat(beaconsFound);',
+                '      var row = [r.lastName, r.firstName, r.stuClass, r.teacher, String(r.raceCode || "").toUpperCase(), r.totalTimeFormatted, r.totalDistance || 0, r.actualPace || "", r.paceScorePct || 0, r.efficiencyPct || 0, r.scorePct || 0].concat(beaconsFound);',
                 '      shRes.appendRow(row);',
                 '      return jsonOut({ ok: true });',
                 '    }',
                 '    if (action === "saveSession") {',
                 '      var s = data.session;',
-                '      var shS = getOrCreateSheet(ss, "Courses", ["CodeCourse","Professeur","BalisesMin","DistanceMin","Ordre","Date"]);',
-                '      shS.appendRow([String(s.code || "").trim().toUpperCase(), s.teacher || "", s.minBeacons || 5, s.minDistance || 0, s.orderMode || "random", s.createdAt || new Date().toISOString()]);',
+                '      var shS = getOrCreateSheet(ss, "Courses", ["CodeCourse","Professeur","DistanceCible","AllureCible","Ordre","Date"]);',
+                '      shS.appendRow([String(s.code || "").trim().toUpperCase(), s.teacher || "", s.targetDistance || 1000, s.targetPace || 6.5, s.orderMode || "random", s.createdAt || new Date().toISOString()]);',
                 '      return jsonOut({ ok: true });',
                 '    }',
                 '    if (action === "updateLiveGps") {',
@@ -4060,24 +4016,10 @@
                 '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
                 '  var params = (e && e.parameter) ? e.parameter : {};',
                 '  var action = params.action || "ping";',
-                '',
-                '  // Support fallback GET pour écritures depuis GitHub Pages / mobile',
-                '  if (params.payload) {',
-                '    return handleWriteAction(ss, JSON.parse(params.payload));',
-                '  }',
-                '',
-                '  if (action === "ping") {',
-                '    return jsonOut({ ok: true, message: "CO CCM Ready" });',
-                '  }',
-                '',
-                '  if (action === "getBeacons") {',
-                '    return jsonOut({ ok: true, beacons: readBeacons(ss) });',
-                '  }',
-                '',
-                '  if (action === "getBootstrap") {',
-                '    return jsonOut({ ok: true, beacons: readBeacons(ss), sessions: readSessions(ss) });',
-                '  }',
-                '',
+                '  if (params.payload) return handleWriteAction(ss, JSON.parse(params.payload));',
+                '  if (action === "ping") return jsonOut({ ok: true, message: "CO CCM v4-virtual-gps Ready" });',
+                '  if (action === "getBeacons") return jsonOut({ ok: true, beacons: readBeacons(ss) });',
+                '  if (action === "getBootstrap") return jsonOut({ ok: true, beacons: readBeacons(ss), sessions: readSessions(ss) });',
                 '  if (action === "getLiveState") {',
                 '    var filterCode = String(params.raceCode || "").trim().toUpperCase();',
                 '    var shGps = getOrCreateSheet(ss, "Live_GPS", ["StudentID","Prenom","Nom","Classe","CodeCourse","Lat","Lng","Cible","CibleCode","Validees","Total","Distance","Statut","UpdatedAt"]);',
@@ -4110,7 +4052,6 @@
                 '    }',
                 '    return jsonOut({ ok: true, participants: participants, messages: messages.slice(-100), sessions: readSessions(ss) });',
                 '  }',
-                '',
                 '  if (action === "getStudentUpdates") {',
                 '    var sCode = String(params.raceCode || "").trim().toUpperCase();',
                 '    var sId = String(params.studentId || "");',
@@ -4123,67 +4064,56 @@
                 '      var rStu = String(all[k][3] || "");',
                 '      if (rowType === "CHAT" && (rCode === sCode || rCode === "TOUS") && (rStu === sId || rStu === "ALL")) {',
                 '        msgs.push({ id: String(all[k][1]), raceCode: rCode, studentId: rStu, senderRole: String(all[k][4]), senderName: String(all[k][5]), text: String(all[k][6]), createdAt: Number(all[k][7]) || 0 });',
-                '      } else if (rowType === "CMD" && rStu === sId) {',
+                '      }',
+                '      if (rowType === "CMD" && ((rStu === sId) || (rStu === "ALL_IN_RACE" && rCode === sCode))) {',
                 '        cmds.push({ id: String(all[k][1]), raceCode: rCode, studentId: rStu, type: String(all[k][4]), targetCode: String(all[k][6]), createdAt: Number(all[k][7]) || 0 });',
                 '      }',
                 '    }',
-                '    return jsonOut({ ok: true, messages: msgs.slice(-60), commands: cmds });',
+                '    return jsonOut({ ok: true, messages: msgs.slice(-80), commands: cmds.slice(-30) });',
                 '  }',
-                '',
-                '  return jsonOut({ ok: false, error: "Action inconnue" });',
+                '  return jsonOut({ ok: false, error: "Action GET inconnue" });',
                 '}',
                 '',
                 'function doPost(e) {',
-                '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
-                '  var data = JSON.parse(e.postData.contents);',
-                '  return handleWriteAction(ss, data);',
+                '  try {',
+                '    var ss = SpreadsheetApp.getActiveSpreadsheet();',
+                '    var data = JSON.parse(e.postData.contents);',
+                '    return handleWriteAction(ss, data);',
+                '  } catch (err) {',
+                '    return jsonOut({ ok: false, error: String(err) });',
+                '  }',
                 '}'
             ].join('\n');
         }
 
         /* ============================================================
-           13. INITIALISATION DE L'APPLICATION
+           13. INITIALISATION GLOBALE
            ============================================================ */
         window.addEventListener('DOMContentLoaded', () => {
             loadStateFromStorage();
+            bindLiveChannel();
 
-            // Initialiser les champs de configuration
             document.getElementById('sheets-url-input').value = state.sheetsUrl;
-            document.getElementById('cfg-order-mode').value = state.config.orderMode || 'sequential';
-            document.getElementById('cfg-beacon-count').value = state.config.beaconCount || 5;
-            document.getElementById('cfg-min-distance').value = state.config.minDistance || 0;
+            document.getElementById('apps-script-code').value = getAppsScriptTemplate();
+            document.getElementById('cfg-validation-radius').value = state.config.validationRadius || 15;
+            document.getElementById('cfg-order-mode').value = state.config.orderMode || 'random';
+            document.getElementById('cfg-target-distance').value = state.config.targetDistance || 1000;
+            document.getElementById('cfg-target-pace').value = state.config.targetPace || 6.5;
             document.getElementById('current-map-label').textContent = state.scale.label || 'Plan SVG CCM (Défaut)';
             document.getElementById('current-scale-label').textContent = `${state.scale.pctPer100m}% largeur = 100m`;
-            document.getElementById('apps-script-code').value = getAppsScriptTemplate();
 
-            // Contrôleurs cartes interactives
-            teacherMapCtrl = createMapController('teacher-map-viewport', 'teacher-map-stage', {
-                onMapClick: handleTeacherMapClick
-            });
+            teacherMapCtrl = createMapController('teacher-map-viewport', 'teacher-map-stage', { onMapClick: handleTeacherMapClick });
             studentMapCtrl = createMapController('student-map-viewport', 'student-map-stage');
 
             renderTeacherBeaconsList();
             renderTeacherMapMarkers();
-            renderStudentMapMarkers();
-            updateNfcStatusUI();
+            renderResultsTable();
             updatePendingSyncCount();
             refreshLiveCodeFilterDropdown();
             updateRacePreviewInfo();
-            renderResultsTable();
-            bindLiveChannel();
+
             syncInitialDataFromCloud();
-
-            // Redimensionnement fluide
-            window.addEventListener('resize', () => {
-                if (state.mode === 'teacher' && teacherMapCtrl) teacherMapCtrl.reset();
-                if (state.mode === 'student' && studentMapCtrl) studentMapCtrl.reset();
-                if (liveSatMap) liveSatMap.invalidateSize();
-            });
-
-            // Reprise automatique d'une course élève interrompue
-            if (state.activeRace) {
-                enterActiveRaceUI();
-            }
+            if (state.activeRace) enterActiveRaceUI();
         });
     </script>
 </body>
